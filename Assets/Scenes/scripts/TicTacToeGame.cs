@@ -96,7 +96,7 @@ public class TicTacToeGame : MonoBehaviour
         AnimateCell(t);
         cellButtons[index].interactable = false;
         if (CheckWin(currentPlayer)) CheckInWin();
-        UpdateturnUI();
+        if (!gameOver) UpdateTurnUI();
         if (IsDraw())
         {
             gameOver = true;
@@ -143,7 +143,7 @@ public class TicTacToeGame : MonoBehaviour
             return;
         }
         audioManager?.PlayPlaceMark();
-        UpdateturnUI();
+        UpdateTurnUI();
         if (!gameOver) BlockButton(false);
     }
 
@@ -224,7 +224,7 @@ public class TicTacToeGame : MonoBehaviour
     {
         pause = condition;
     }
-    private void UpdateturnUI()
+    private void UpdateTurnUI()
     {
         if (currentPlayer == Mark.X) 
         { 
