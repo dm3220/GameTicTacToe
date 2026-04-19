@@ -5,8 +5,14 @@ using UnityEngine;
 public class OnlineMenu : MonoBehaviour
 {
     [SerializeField] TMP_InputField nicknameInput;
-    [SerializeField] NetworkManager networkManager;
     [SerializeField] AudioManager audioManager;
+
+    private NetworkManager GetManager()
+    {
+        var nm = NetworkManager.singleton;
+        if (nm == null) nm = FindFirstObjectByType<NetworkManager>();
+        return nm;
+    }
 
     public void Host()
     {
@@ -14,8 +20,15 @@ public class OnlineMenu : MonoBehaviour
         if (string.IsNullOrEmpty(nickname)) nickname = "guest";
         PlayerPrefs.SetString("PlayerNickName", nickname);
         PlayerPrefs.Save();
-        audioManager.PlayButtonClick();
-        networkManager.StartHost();
+        audioManager?.PlayButtonClick();
+        
+        var nm = GetManager();
+        if (nm != null)
+        {
+            Debug.Log("NetworkManager not found");
+            return;
+        }
+        nm.StartHost();
     }
 
     public void Join()
@@ -24,7 +37,14 @@ public class OnlineMenu : MonoBehaviour
         if (string.IsNullOrEmpty(nickname)) nickname = "guest";
         PlayerPrefs.SetString("PlayerNickName", nickname);
         PlayerPrefs.Save();
-        audioManager.PlayButtonClick();
-        networkManager.StartClient();
+        audioManager?.PlayButtonClick();
+
+        var nm = GetManager();
+        if (nm != null)
+        {
+            Debug.Log("NetworkManager not found");
+            return;
+        }
+        nm.StartHost();
     }
 }
