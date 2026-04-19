@@ -95,8 +95,12 @@ public class TicTacToeGame : MonoBehaviour
         Transform t = cellImages[index].transform;
         AnimateCell(t);
         cellButtons[index].interactable = false;
-        if (CheckWin(currentPlayer)) CheckInWin();
-        if (!gameOver) UpdateTurnUI();
+        if (CheckWin(currentPlayer))
+        {
+            CheckInWin();
+            return;
+        }
+        UpdateTurnUI();
         if (IsDraw())
         {
             gameOver = true;
@@ -132,7 +136,11 @@ public class TicTacToeGame : MonoBehaviour
         AnimateCell(t);
         cellButtons[move].interactable = false;
 
-        if (CheckWin(Mark.O)) CheckInWin();
+        if (CheckWin(Mark.O))
+        {
+            CheckInWin();
+            return;
+        }
 
         if (IsDraw())
         {
