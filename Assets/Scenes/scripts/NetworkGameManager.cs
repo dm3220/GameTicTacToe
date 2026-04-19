@@ -185,11 +185,35 @@ public class NetworkGameManager : NetworkBehaviour
 
     public void TryMakeMove(NetworkPlayer player, int index)
     {
-        if (gameover == true) return;
-        if (index < 0 || index > 8) return;
-        if (player.PlayerMark != currentturn) return;
-        if (cells[index] != Mark.Empty) return;
+        Debug.Log($"[TryMakeMove] req from={player.PlayerName}, mark={player.PlayerMark}, turn={currentturn}, index={index}, gameover={gameover}");
+
+        if (gameover)
+        {
+            Debug.Log("[TryMakeMove] reject: gameover");
+            return;
+        }
+
+        if (index < 0 || index > 8)
+        {
+            Debug.Log("[TryMakeMove] reject: bad index");
+            return;
+        }
+
+        if (player.PlayerMark != currentturn)
+        {
+            Debug.Log("[TryMakeMove] reject: not your turn");
+            return;
+        }
+
+        if (cells[index] != Mark.Empty)
+        {
+            Debug.Log("[TryMakeMove] reject: cell not empty");
+            return;
+        }
+
         cells[index] = player.PlayerMark;
+        Debug.Log($"[TryMakeMove] accepted: set {player.PlayerMark} at {index}");
+
         if (CheckWin(player.PlayerMark))
         {
             gameover = true;
@@ -198,6 +222,7 @@ public class NetworkGameManager : NetworkBehaviour
             board?.BlockCell();
             return;
         }
+
         if (IsDraw())
         {
             gameover = true;
@@ -206,6 +231,7 @@ public class NetworkGameManager : NetworkBehaviour
             board?.BlockCell();
             return;
         }
+
         ChangeTurn();
     }
 

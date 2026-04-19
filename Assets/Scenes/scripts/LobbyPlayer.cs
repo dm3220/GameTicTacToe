@@ -6,8 +6,10 @@ public class LobbyPlayer : NetworkBehaviour
     [SyncVar(hook = nameof(OnNameChanged))]
     private string playerName;
     public string PlayerName => playerName;
+
     [SyncVar(hook = nameof(OnReadyChanged))]
     private bool isReady;
+
     [SyncVar]
     private bool isHost;
     public bool IsHost => isHost;
@@ -16,16 +18,13 @@ public class LobbyPlayer : NetworkBehaviour
     public override void OnStartServer()
     {
         LobbyPlayer[] players = FindObjectsOfType<LobbyPlayer>();
-
-        if (players.Length == 1) SetHost(true);
-        else SetHost(false);
+        SetHost(players.Length == 1);
     }
 
     private void OnNameChanged(string oldValue, string newValue)
     {
         LobbyUI lobbyUI = FindObjectOfType<LobbyUI>();
         if (lobbyUI == null) return;
-
         lobbyUI.RefreshLobby();
     }
 
@@ -33,7 +32,6 @@ public class LobbyPlayer : NetworkBehaviour
     {
         LobbyUI lobbyUI = FindObjectOfType<LobbyUI>();
         if (lobbyUI == null) return;
-
         lobbyUI.RefreshLobby();
     }
 
@@ -44,7 +42,6 @@ public class LobbyPlayer : NetworkBehaviour
 
         LobbyUI lobbyUI = FindObjectOfType<LobbyUI>();
         if (lobbyUI == null) return;
-
         lobbyUI.RefreshLobby();
     }
 
@@ -54,6 +51,13 @@ public class LobbyPlayer : NetworkBehaviour
         if (lobbyUI == null) return;
 
         CmdStartGame();
+    }
+
+    [TargetRpc]
+    private void TargetSetAutoCreate(NetworkConnectionToClient target, bool value)
+    {
+        if (NetworkManager.singleton != null)
+            NetworkManager.singleton.autoCreatePlayer = value;
     }
 
     [Server]
@@ -77,19 +81,29 @@ public class LobbyPlayer : NetworkBehaviour
     [Command]
     private void CmdStartGame()
     {
-        LobbyPlayer[] players = FindObjectsOfType<LobbyPlayer>();
-
         if (!isHost) return;
-
-        if (players.Length != 2) return;
-        if (!players[0].IsReady || !players[1].IsReady) return;
 
         MyNetworkManager manager = NetworkManager.singleton as MyNetworkManager;
         if (manager == null) return;
 
-        manager.CacheLobbyPlayers();
+        if (manager.isGameStarting) return;
 
-        NetworkManager.singleton.ServerChangeScene("OnlineGame");
+        LobbyPlayer[] players = FindObjectsOfType<LobbyPlayer>();
+        if (players.Length != 2) return;
+        if (!players[0].IsReady || !players[1].IsReady) return;
+
+        manager.isGameStarting = true;
+
+        // Отключаем автоспавн на сервере и клиентах перед сменой сцены
+        manager.autoCreatePlayer = false;
+        foreach (LobbyPlayer p in players)
+        {
+            if (p.connectionToClient != null)
+                p.TargetSetAutoCreate(p.connectionToClient, false);
+        }
+
+        manager.CacheLobbyPlayers();
+        NetworkManager.singleton.ServerChangeScene(manager.gameSceneName);
     }
 
     public void ToggleReady()

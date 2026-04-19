@@ -1,5 +1,7 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using System.Collections;
 
 public class LobbyUI : MonoBehaviour
 {
@@ -14,6 +16,7 @@ public class LobbyUI : MonoBehaviour
     [SerializeField] GameObject Button_Start;
     [SerializeField] GameObject Button_Leave;
     public LobbyPlayer localPlayer;
+    private AudioManager audioManager;
 
     private void Start()
     {
@@ -75,5 +78,15 @@ public class LobbyUI : MonoBehaviour
     {
         if (localPlayer == null) return;
         localPlayer.ToggleReady();
+    }
+    public IEnumerator WaitExit()
+    {
+        yield return new WaitForSeconds(0.5f);
+        SceneManager.LoadScene("Menu");
+    }
+    public void ExitM()
+    {
+        audioManager.PlayButtonClick();
+        StartCoroutine(WaitExit());
     }
 }

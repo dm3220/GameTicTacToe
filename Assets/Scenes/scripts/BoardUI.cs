@@ -17,7 +17,7 @@ public class BoardUI : MonoBehaviour
 
     private void Awake()
     {
-        gameManager = FindObjectOfType<NetworkGameManager>();
+        gameManager = FindFirstObjectByType<NetworkGameManager>();
         RefreshBoard();
         BlockCell();
     }
