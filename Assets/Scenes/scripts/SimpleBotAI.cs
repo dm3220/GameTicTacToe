@@ -1,18 +1,12 @@
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.Timeline;
-using static TicTacToeGame;
-
-public class AI
+public class SimpleBotAI
 {
     public int GetMove(Mark[] cells)
     {
         //если для победы остался 1 ход
-        int win = FindWinningMove(cells, Mark.O);
+        int win = FindMoveToCompleteLine(cells, Mark.O);
         if (win != -1) return win;
         //если нужно заблокировать ход игрока
-        int block = FindWinningMove(cells, Mark.X);
+        int block = FindMoveToCompleteLine(cells, Mark.X);
         if (block != -1) return block;
         //если свободен центр
         if (cells[4] == Mark.Empty) return 4;
@@ -30,31 +24,21 @@ public class AI
         return -1;
     }
 
-    public int FindWinningMove(Mark[] cells, Mark who)
+    private int FindMoveToCompleteLine(Mark[] cells, Mark mark)
     {
-        int[,] lines = {
-          {0,1,2},   // 0
-          {3,4,5},   // 1
-          {6,7,8},   // 2
-          {0,3,6},   // 3
-          {1,4,7},   // 4
-          {2,5,8},   // 5
-          {0,4,8},   // 6
-          {2,4,6}    // 7
-        };
 
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < WinLines.Lines.GetLength(0); i++)
         {
             int countWho = 0;
             int indexEmpty = -1;
-            int a = lines[i, 0];
-            int b = lines[i, 1];
-            int c = lines[i, 2];
-            if (cells[a] == who) countWho++;
+            int a = WinLines.Lines[i, 0];
+            int b = WinLines.Lines[i, 1];
+            int c = WinLines.Lines[i, 2];
+            if (cells[a] == mark) countWho++;
             else if (cells[a] == Mark.Empty) indexEmpty = a;
-            if (cells[b] == who) countWho++;
+            if (cells[b] == mark) countWho++;
             else if (cells[b] == Mark.Empty) indexEmpty = b;
-            if (cells[c] == who) countWho++;
+            if (cells[c] == mark) countWho++;
             else if (cells[c] == Mark.Empty) indexEmpty = c;
 
             if (countWho == 2 && indexEmpty != -1)

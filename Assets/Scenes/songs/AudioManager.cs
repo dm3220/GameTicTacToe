@@ -12,11 +12,9 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip XOSound;
     [SerializeField] private Slider VolumeSlider;
 
-    private const string VolumeKey = "Volume";
-
     public void Awake()
     {
-        float savedVolume = PlayerPrefs.GetFloat(VolumeKey, 0.5f);
+        float savedVolume = VolumeSettings.LoadVolume();
         if (audioSource != null ) audioSource.volume = savedVolume;
         if (VolumeSlider != null) VolumeSlider.value = savedVolume;
     }
@@ -50,7 +48,6 @@ public class AudioManager : MonoBehaviour
     {
         if (audioSource == null) return;
         audioSource.volume = volume;
-        PlayerPrefs.SetFloat(VolumeKey, volume);
-        PlayerPrefs.Save();
+        VolumeSettings.SaveVolume(volume);
     }
 }

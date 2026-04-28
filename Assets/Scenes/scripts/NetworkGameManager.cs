@@ -67,6 +67,14 @@ public class NetworkGameManager : NetworkBehaviour
         board.BlockCell();
     }
 
+    private Mark[] GetCellArray()
+    {
+        Mark[] result = new Mark[cells.Count];
+
+        for (int i = 0; i < cells.Count; i++) result[i] = cells[i];
+        return result;
+    }
+
     public void StartMatch(NetworkPlayer firstplayer, NetworkPlayer secondplayer)
     {
         matchstart = true;
@@ -145,48 +153,8 @@ public class NetworkGameManager : NetworkBehaviour
         else currentturn = Mark.X;
     }
 
-    private bool CheckWin(Mark player)
-    {
-        int[,] lines = {
-          {0,1,2},   // 0
-          {3,4,5},   // 1
-          {6,7,8},   // 2
-          {0,3,6},   // 3
-          {1,4,7},   // 4
-          {2,5,8},   // 5
-          {0,4,8},   // 6
-          {2,4,6}    // 7
-        };
-
-        for (int i = 0; i < lines.GetLength(0); i++)
-        {
-            int a = lines[i, 0];
-            int b = lines[i, 1];
-            int c = lines[i, 2];
-            if (player == cells[a] && player == cells[b] && player == cells[c])
-            {
-                winLine[0] = a;
-                winLine[1] = b;
-                winLine[2] = c;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private bool IsDraw()
-    {
-        for (int i = 0;i < cells.Count;i++)
-        {
-            if (cells[i] == Mark.Empty) return false;
-        }
-        return true;
-    }
-
     public void TryMakeMove(NetworkPlayer player, int index)
     {
-        Debug.Log($"[TryMakeMove] req from={player.PlayerName}, mark={player.PlayerMark}, turn={currentturn}, index={index}, gameover={gameover}");
-
         if (gameover)
         {
             Debug.Log("[TryMakeMove] reject: gameover");
@@ -214,7 +182,9 @@ public class NetworkGameManager : NetworkBehaviour
         cells[index] = player.PlayerMark;
         Debug.Log($"[TryMakeMove] accepted: set {player.PlayerMark} at {index}");
 
-        if (CheckWin(player.PlayerMark))
+        Mark[] currentCells = GetCellArray();
+
+        if (GameRules.CheckWin(currentCells, player.PlayerMark, out winLine))
         {
             gameover = true;
             winMark = player.PlayerMark;
@@ -223,7 +193,7 @@ public class NetworkGameManager : NetworkBehaviour
             return;
         }
 
-        if (IsDraw())
+        if (GameRules.IsDraw(currentCells))
         {
             gameover = true;
             winMark = Mark.Empty;

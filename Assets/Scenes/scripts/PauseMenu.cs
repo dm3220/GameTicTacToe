@@ -3,7 +3,7 @@ using UnityEngine;
 
 public class PauseMenu : MonoBehaviour
 {
-    TicTacToeGame GameCode;
+    [SerializeField] private OfflineGameController game;
     [SerializeField] GameObject panelPause;
     [SerializeField] GameObject panelSettings;
     [SerializeField] AudioManager audioManager;
@@ -17,16 +17,14 @@ public class PauseMenu : MonoBehaviour
     public IEnumerator WaitPause()
     {
         yield return new WaitForSeconds(0.5f);
-        GameCode.SetPause(true);
-        GameCode.IsPause();
+        game.PauseGame();
         panelPause?.SetActive(true);
     }
 
     public IEnumerator WaitReturn()
     {
         yield return new WaitForSeconds(0.5f);
-        GameCode.SetPause(false);
-        GameCode.IsPause();
+        game.ResumeGame();
         panelPause?.SetActive(false);
     }
 

@@ -1,29 +1,27 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using System.Collections;
 
 public class OfflineMenu : MonoBehaviour
 {
     [SerializeField] string offlineScene = "OfflineGame";
     [SerializeField] AudioManager audioManager;
+    [SerializeField] private SceneLoader sceneLoader;
 
     public void PlayVsPlayer()
     {
-        audioManager.PlayButtonClick();
-        Buttons.playWithBot = false;
-        StartCoroutine(PlayOffline());
+        StartCoroutine(PlayOffline(false));
     }
 
     public void PlayVsBot()
     {
-        audioManager.PlayButtonClick();
-        Buttons.playWithBot = true;
-        StartCoroutine(PlayOffline());
+        StartCoroutine(PlayOffline(true));
     }
 
-    public IEnumerator PlayOffline()
+    public IEnumerator PlayOffline(bool playWithBot)
     {
+        audioManager.PlayButtonClick();
         yield return new WaitForSeconds(0.5f);
-        SceneManager.LoadScene(offlineScene);
+        GameModeSettings.SetPlayWithBot(playWithBot);
+        sceneLoader?.LoadScene(offlineScene);
     }
 }
