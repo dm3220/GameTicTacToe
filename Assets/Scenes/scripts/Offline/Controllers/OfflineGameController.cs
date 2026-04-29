@@ -1,16 +1,31 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
 public class OfflineGameController : MonoBehaviour
 {
-    [Header("Manager and UI")]
+    [Header("Audio")]
     [SerializeField] private AudioManager audioManager;
+
+    [Header("Animation")]
     [SerializeField] private CellsAnimator cellAnimator;
     [SerializeField] private ButtonAnimator buttonAnimator;
     [SerializeField] private WinLineAnimator winLineAnimator;
+
+    [Header("UI")]
     [SerializeField] private OfflineBoardUI boardUI;
     [SerializeField] private OfflineGameResultUI resultUI;
     [SerializeField] private TurnIndicatorUI turnIndicatorUI;
+
+    [Header("Health and setting for healths")]
+    [SerializeField] private HealthUI healthUI;
+    [SerializeField] private DiceUI diceUI;
+    [SerializeField] private int lineDamage = 25;
+    [SerializeField] private int healAmount = 15;
+    [SerializeField] private int diceDamage = 10;
+    [SerializeField] private int turnsToRandomDice = 6;
+    [SerializeField] private PlayerHealth xHealth;
+    [SerializeField] private PlayerHealth oHealth;
 
     private BoardState boardState;
     private Mark currentPlayer = Mark.X;
@@ -18,11 +33,18 @@ public class OfflineGameController : MonoBehaviour
     private int[] winLine = new int[3];
     private SimpleBotAI bot;
     private Coroutine PauseCor;
+    private DiceRoller diceRoller;
+    private DiceEventSystem diceEventSystem;
+    private MatchEffects matchEffects;
+    private int turnsWithoutLine;
 
     private void Start()
     {
         bot = new SimpleBotAI();
         boardState = new BoardState();
+        diceRoller = new DiceRoller();
+        matchEffects = new MatchEffects();
+        diceEventSystem = new DiceEventSystem();
     }
 
     private void CheckInWin()
@@ -47,7 +69,7 @@ public class OfflineGameController : MonoBehaviour
         boardUI.CellButtons[index].interactable = false;
         if (GameRules.CheckWin(boardState.Cells, currentPlayer, out winLine))
         {
-            CheckInWin();
+            HandleLineCompleted(currentPlayer);
             return;
         }
         if (GameRules.IsDraw(boardState.Cells))
@@ -83,7 +105,7 @@ public class OfflineGameController : MonoBehaviour
 
         if (GameRules.CheckWin(boardState.Cells, Mark.O, out winLine))
         {
-            CheckInWin();
+            HandleLineCompleted(Mark.O);
             return;
         }
 
@@ -95,7 +117,7 @@ public class OfflineGameController : MonoBehaviour
             return;
         }
         audioManager?.PlayPlaceMark();
-        UpdateTurnUI();
+
         if (!gameOver) BlockButton(false);
     }
 
@@ -121,7 +143,6 @@ public class OfflineGameController : MonoBehaviour
             PauseCor = StartCoroutine(BotMoveDelay());
             return;
         }
-
         BlockButton(false);
     }
 
@@ -173,5 +194,74 @@ public class OfflineGameController : MonoBehaviour
         yield return new WaitForSeconds(1f);
         BotTurn();
         PauseCor = null;
+    }
+
+    private void HandleLineCompleted(Mark attacker)
+    {
+        BlockButton(true);
+        int damage = CalculateDamage(attacker);
+        Mark defender = GetDefender(attacker);
+        turnsWithoutLine = 0;
+        winLineAnimator?.AnimateWinLine(boardUI.CellButtons, winLine);
+        if (defender == Mark.X)
+        {
+            ApplyDamageToPlayer(Mark.X, damage);
+            if (xHealth.IsDead())
+            {
+                gameOver = true;
+                resultUI?.ShowWin(attacker);
+            }
+        }   
+        if (defender == Mark.O)
+        {
+            ApplyDamageToPlayer(Mark.O, damage);
+            if (oHealth.IsDead())
+            {
+                gameOver = true;
+                resultUI?.ShowWin(attacker);
+            }
+        }
+        if (gameOver) return;
+        diceEventSystem.GetEventByRoll(diceRoller.Roll());
+        StartCoroutine(StartNextRoundAfterDelay());
+    }
+
+    private Mark GetDefender(Mark attacker)
+    {
+        if (attacker == Mark.X) return Mark.O;
+        return Mark.X;
+    }
+
+    private void ApplyDamageToPlayer(Mark target, int damage)
+    {
+        if (target == Mark.O) oHealth.TakeDamage(damage);
+        if (target == Mark.X) xHealth.TakeDamage(damage);
+
+        healthUI?.Refresh(xHealth.CurrentHealth, oHealth.CurrentHealth);
+    }
+
+    private int CalculateDamage(Mark attacker)
+    {
+        int damage = lineDamage;
+
+        if (matchEffects.ConsumeDoubleDamage(attacker)) damage *= 2;
+
+        return damage;
+    }
+
+    private IEnumerator StartNextRoundAfterDelay()
+    {
+        yield return new WaitForSeconds(1f);
+
+        if (gameOver) yield break;
+        boardState?.Clear();
+        boardUI?.ResetBoard(boardState.Cells);
+        turnIndicatorUI?.ShowTurn(currentPlayer);
+        if (GameModeSettings.PlayWithBot && currentPlayer == Mark.O)
+        {
+            BlockButton(true);
+            PauseCor = StartCoroutine(BotMoveDelay());
+        }
+        else BlockButton(false);
     }
 }
