@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class OfflineGameController : MonoBehaviour
@@ -61,6 +62,7 @@ public class OfflineGameController : MonoBehaviour
     {
         if (gameOver) return;
         if (!boardState.IsCellEmpty(index)) return;
+        if (GameModeSettings.PlayWithBot && currentPlayer == Mark.O) return;
 
         buttonAnimator?.AnimateClick(boardUI.CellButtons[index]);
         boardState.SetCell(index, currentPlayer);
@@ -69,14 +71,12 @@ public class OfflineGameController : MonoBehaviour
         boardUI.CellButtons[index].interactable = false;
         if (GameRules.CheckWin(boardState.Cells, currentPlayer, out winLine))
         {
-            HandleLineCompleted(currentPlayer);
+            StartCoroutine(HandleLineCompleted(currentPlayer));
             return;
         }
         if (GameRules.IsDraw(boardState.Cells))
         {
-            gameOver = true;
-            resultUI?.ShowDraw();
-            audioManager?.PlayDraw();
+            StartCoroutine(HandleDrawRound());
             return;
         }
 
@@ -105,18 +105,17 @@ public class OfflineGameController : MonoBehaviour
 
         if (GameRules.CheckWin(boardState.Cells, Mark.O, out winLine))
         {
-            HandleLineCompleted(Mark.O);
+            StartCoroutine(HandleLineCompleted(Mark.O));
             return;
         }
 
         if (GameRules.IsDraw(boardState.Cells))
         {
-            gameOver = true;
-            resultUI?.ShowDraw();
-            audioManager?.PlayDraw();
+            StartCoroutine(HandleDrawRound());
             return;
         }
         audioManager?.PlayPlaceMark();
+        UpdateTurnUI();
 
         if (!gameOver) BlockButton(false);
     }
@@ -183,10 +182,42 @@ public class OfflineGameController : MonoBehaviour
 
         ResetGameState();
 
+        turnsWithoutLine = 0;
+        xHealth.ResetHealth();
+        oHealth.ResetHealth();
+        healthUI.Refresh(xHealth.CurrentHealth, oHealth.CurrentHealth);
+        diceUI.Hide();
         resultUI?.HideAll();
         turnIndicatorUI?.ShowTurn(currentPlayer);
         boardState.Clear();
         boardUI?.ResetBoard(boardState.Cells);
+    }
+
+    private IEnumerator HandleDrawRound()
+    {
+        turnsWithoutLine++;
+        BlockButton(true);
+        audioManager?.PlayDraw();
+        if (turnsWithoutLine >= turnsToRandomDice)
+        {
+            turnsWithoutLine = 0;
+
+            Mark randomPlayer = GetRandomPlayer();
+
+            int number = diceRoller.Roll();
+            DET diceEvent = diceEventSystem.GetEventByRoll(number);
+            string description = diceEventSystem.GetDescription(diceEvent);
+
+            yield return StartCoroutine(diceUI.PlayRoll(number, description));
+
+            ApplyDiceEvent(randomPlayer, diceEvent);
+        }
+        yield return new WaitForSeconds(2f);
+        boardState.Clear();
+        boardUI?.ResetBoard(boardState.Cells);
+        diceUI.Hide();
+        if (currentPlayer == Mark.O) StartCoroutine(BotMoveDelay());
+        else BlockButton(false);
     }
 
     private IEnumerator BotMoveDelay()
@@ -196,7 +227,7 @@ public class OfflineGameController : MonoBehaviour
         PauseCor = null;
     }
 
-    private void HandleLineCompleted(Mark attacker)
+    private IEnumerator HandleLineCompleted(Mark attacker)
     {
         BlockButton(true);
         int damage = CalculateDamage(attacker);
@@ -221,9 +252,47 @@ public class OfflineGameController : MonoBehaviour
                 resultUI?.ShowWin(attacker);
             }
         }
-        if (gameOver) return;
-        diceEventSystem.GetEventByRoll(diceRoller.Roll());
+        if (gameOver) yield break;
+
+        int number = diceRoller.Roll();
+        DET diceEvent = diceEventSystem.GetEventByRoll(number);
+        string description = diceEventSystem.GetDescription(diceEvent);
+        yield return StartCoroutine(diceUI.PlayRoll(number, description));
+
+        ApplyDiceEvent(attacker, diceEvent);
         StartCoroutine(StartNextRoundAfterDelay());
+    }
+
+    private void ApplyDiceEvent(Mark player, DET eventType)
+    {
+        Mark randomPlayer = GetRandomPlayer();
+        switch (eventType)
+        {
+            case DET.DamageSelf:
+                ApplyDamageToPlayer(player, diceDamage);
+                break;
+            case DET.SkipEnemyTurn:
+                matchEffects.SetSkipTurn(randomPlayer);
+                break;
+            case DET.DamageEnemy:
+                ApplyDamageToPlayer(GetDefender(player), diceDamage);
+                break;
+            case DET.DoubleNextDamage:
+                matchEffects.SetDoubleDamage(player);
+                break;
+            case DET.HealSelf:
+                HealPlayer(player, healAmount);
+                break;
+            case DET.Nothing:
+                break;
+        }
+    }
+
+    private Mark GetRandomPlayer()
+    {
+        int number = UnityEngine.Random.Range(0, 2);
+        if (number == 0) return Mark.X;
+        return Mark.O;
     }
 
     private Mark GetDefender(Mark attacker)
@@ -240,6 +309,14 @@ public class OfflineGameController : MonoBehaviour
         healthUI?.Refresh(xHealth.CurrentHealth, oHealth.CurrentHealth);
     }
 
+    private void HealPlayer(Mark target, int amount)
+    {
+        if (target == Mark.O) oHealth.Heal(amount);
+        if (target == Mark.X) xHealth.Heal(amount);
+
+        healthUI?.Refresh(xHealth.CurrentHealth, oHealth.CurrentHealth);
+    }
+
     private int CalculateDamage(Mark attacker)
     {
         int damage = lineDamage;
@@ -251,12 +328,13 @@ public class OfflineGameController : MonoBehaviour
 
     private IEnumerator StartNextRoundAfterDelay()
     {
-        yield return new WaitForSeconds(1f);
+        yield return new WaitForSeconds(3f);
 
         if (gameOver) yield break;
         boardState?.Clear();
         boardUI?.ResetBoard(boardState.Cells);
-        turnIndicatorUI?.ShowTurn(currentPlayer);
+
+        diceUI.Hide();
         if (GameModeSettings.PlayWithBot && currentPlayer == Mark.O)
         {
             BlockButton(true);
