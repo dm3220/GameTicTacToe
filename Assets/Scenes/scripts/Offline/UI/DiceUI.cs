@@ -1,46 +1,76 @@
 using TMPro;
 using UnityEngine;
 using System.Collections;
-using UnityEngine.UI;
+using DG.Tweening;
 
 public class DiceUI : MonoBehaviour
 {
     [SerializeField] private GameObject dicePanel;
     [SerializeField] private TMP_Text eventDescriptionText;
-    [SerializeField] private Image diceImage;
-    [SerializeField] private Sprite[] rollFrames;
-    [SerializeField] private Sprite[] finalFaces;
 
-    [SerializeField] private float frameDelay = 0.05f;
-    [SerializeField] private int rollLoops = 3;
+    [SerializeField] private Transform diceCube;
 
-    public void Show(int number, string description)
-    {
-        dicePanel.SetActive(true);
-        eventDescriptionText.text = description;
-    }
+    [SerializeField] private Vector3 startRotation;
+    [SerializeField] private Vector3[] finalRotations = new Vector3[6];
+
+    [SerializeField] private float spinDuration = 1.2f;
+    [SerializeField] private float finalRotateDuration = 0.4f;
+    [SerializeField] private float resultShowTime = 1.5f;
 
     public void Hide()
     {
+        if (diceCube != null) diceCube.DOKill();
+
         dicePanel.SetActive(false);
+    }
+
+    private Vector3 GetFinalRotation(int number)
+    {
+        if (finalRotations == null) return Vector3.zero;
+        if (finalRotations.Length < 6) return Vector3.zero;
+        if (number < 1 || number > 6) return Vector3.zero;
+
+        return finalRotations [number - 1];
     }
 
     public IEnumerator PlayRoll(int number, string description)
     {
         dicePanel.SetActive(true);
 
-        eventDescriptionText.text = "Кубик крутится...";
+        if (eventDescriptionText != null) eventDescriptionText.text = "Кубик крутится..."; 
 
-        for (int loop = 0; loop < rollLoops; loop++)
+        if (diceCube == null)
         {
-            for (int i = 0; i < rollFrames.Length; i++)
-            {
-                diceImage.sprite = rollFrames[i];
-                yield return new WaitForSeconds(frameDelay);
-            }
+            if (eventDescriptionText != null) eventDescriptionText.text = description;
+            yield break;
         }
 
-        diceImage.sprite = finalFaces[number - 1];
-        eventDescriptionText.text = description;
+        diceCube.DOKill();
+        diceCube.localEulerAngles = startRotation;
+
+        Vector3 spinRotation = startRotation + new Vector3(
+            720f + UnityEngine.Random.Range(0f, 360f),
+            720f + UnityEngine.Random.Range(0f, 360f),
+            720f + UnityEngine.Random.Range(0f, 360f)
+            );
+
+        Tween spinTween = diceCube
+            .DOLocalRotate(spinRotation, spinDuration, RotateMode.FastBeyond360)
+            .SetEase(Ease.InOutCubic);
+
+        yield return spinTween.WaitForCompletion();
+
+        Vector3 targetRotation = GetFinalRotation(number);
+
+        Tween finalTween = diceCube
+            .DOLocalRotate(targetRotation, finalRotateDuration, RotateMode.Fast)
+            .SetEase(Ease.OutBack)
+            .SetUpdate(true);
+
+        yield return finalTween.WaitForCompletion();
+
+        if (eventDescriptionText != null) eventDescriptionText.text = description;
+
+        yield return new WaitForSeconds(resultShowTime);
     }
 }
