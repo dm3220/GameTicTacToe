@@ -12,8 +12,21 @@ public class OfflineMenu : MonoBehaviour
         StartCoroutine(PlayOffline(false));
     }
 
-    public void PlayVsBot()
+    public void PlayVsEasyBot()
     {
+        GameModeSettings.SetDifficulty(BotDifficulty.Easy);
+        StartCoroutine(PlayOffline(true));
+    }
+
+    public void PlayVsNormalBot()
+    {
+        GameModeSettings.SetDifficulty(BotDifficulty.Normal);
+        StartCoroutine(PlayOffline(true));
+    }
+
+    public void PlayVsHardBot()
+    {
+        GameModeSettings.SetDifficulty(BotDifficulty.Hard);
         StartCoroutine(PlayOffline(true));
     }
 

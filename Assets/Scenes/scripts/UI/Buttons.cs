@@ -7,6 +7,7 @@ public class Buttons : MonoBehaviour
     [SerializeField] GameObject panelOffline;
     [SerializeField] GameObject panelMain;
     [SerializeField] GameObject panelSettings;
+    [SerializeField] GameObject panelBot;
     [SerializeField] AudioManager audioManager;
 
     public static bool playWithBot;
@@ -56,6 +57,26 @@ public class Buttons : MonoBehaviour
         panelOnline?.SetActive(false);
     }
 
+    public IEnumerator WaitBackBot()
+    {
+        yield return new WaitForSeconds(0.5f);
+        panelBot?.SetActive(false);
+        panelMain?.SetActive(false);
+        panelSettings?.SetActive(false);
+        panelOffline?.SetActive(true);
+        panelOnline?.SetActive(false);
+    }
+
+    public IEnumerator WaitDifficultyBot()
+    {
+        yield return new WaitForSeconds(0.5f);
+        panelBot?.SetActive(true);
+        panelMain?.SetActive(false);
+        panelOffline?.SetActive(false);
+        panelOnline?.SetActive(false);
+        panelSettings?.SetActive(false);
+    }
+
     public void OpenMain()
     {
         audioManager?.PlayButtonClick();
@@ -80,10 +101,22 @@ public class Buttons : MonoBehaviour
         StartCoroutine(WaitSettings());
     }
 
+    public void OpenDifficultyBot()
+    {
+        audioManager?.PlayButtonClick();
+        StartCoroutine(WaitDifficultyBot());
+    }
+
     public void SetBack()
     {
         audioManager?.PlayButtonClick();
         StartCoroutine(WaitBack());
+    }
+
+    public void SetBackBotMenu()
+    {
+        audioManager?.PlayButtonClick();
+        StartCoroutine(WaitBackBot());
     }
 
     public void Exit()

@@ -1,6 +1,4 @@
-using System;
 using System.Collections;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class OfflineGameController : MonoBehaviour
@@ -92,7 +90,7 @@ public class OfflineGameController : MonoBehaviour
 
     private void BotTurn()
     {
-        int move = bot.GetMove(boardState.Cells);
+        int move = bot.GetMove(boardState.Cells, GameModeSettings.Difficulty);
 
         if (gameOver) return;
         if (move == -1) return;
@@ -105,12 +103,14 @@ public class OfflineGameController : MonoBehaviour
 
         if (GameRules.CheckWin(boardState.Cells, Mark.O, out winLine))
         {
+            GameModeSettings.SetWinStreak(1);
             StartCoroutine(HandleLineCompleted(Mark.O));
             return;
         }
 
         if (GameRules.IsDraw(boardState.Cells))
         {
+            GameModeSettings.SetWinStreak(0);
             StartCoroutine(HandleDrawRound());
             return;
         }
