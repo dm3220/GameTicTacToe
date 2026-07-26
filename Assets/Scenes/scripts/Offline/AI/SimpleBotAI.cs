@@ -1,32 +1,30 @@
-using NUnit.Framework;
-using System;
 using System.Collections.Generic;
 
 public class SimpleBotAI
 {
-    public int GetMove(Mark[] cells, BotDifficulty _Difficulty)
+    public int GetMove(Mark[] cells, BotDifficulty _Difficulty, Mark botMark, Mark playerMark)
     {
-        if (_Difficulty == BotDifficulty.Easy) return GetEasyMove(cells);
-        if (_Difficulty == BotDifficulty.Normal) return GetNormalMove(cells);
-        if (_Difficulty == BotDifficulty.Hard) return GetHardMove(cells);
-        return GetNormalMove(cells);
+        if (_Difficulty == BotDifficulty.Easy) return GetEasyMove(cells, botMark, playerMark);
+        if (_Difficulty == BotDifficulty.Normal) return GetNormalMove(cells, botMark, playerMark);
+        if (_Difficulty == BotDifficulty.Hard) return GetHardMove(cells, botMark, playerMark);
+        return GetNormalMove(cells, botMark, playerMark);
     }
 
-    private int GetEasyMove(Mark[] cells)
+    private int GetEasyMove(Mark[] cells, Mark botMark, Mark playerMark)
     {
         int rollwin = UnityEngine.Random.Range(0, 100);
         int rollblock = UnityEngine.Random.Range(0, 100);
-        var win = FindMoveToCompleteLine(cells, Mark.O);
-        var block = FindMoveToCompleteLine(cells, Mark.X);
-        if (win != -1 && rollblock < 50) return win;
+        var win = FindMoveToCompleteLine(cells, botMark);
+        var block = FindMoveToCompleteLine(cells, playerMark);
+        if (win != -1 && rollwin < 50) return win;
         if (block != -1 && rollblock < 40) return block;
         return GetRandomMove(cells);
     }
 
-    private int GetNormalMove(Mark[] cells)
+    private int GetNormalMove(Mark[] cells, Mark botMark, Mark playerMark)
     {
-        var win = FindMoveToCompleteLine(cells, Mark.O);
-        var block = FindMoveToCompleteLine(cells, Mark.X);
+        var win = FindMoveToCompleteLine(cells, botMark);
+        var block = FindMoveToCompleteLine(cells, playerMark);
         int[] corner = new int[] { 0, 2, 6, 8 };
         int[] side = new int[] { 1, 3, 5, 7 };
         if (win != -1) return win;
@@ -43,7 +41,7 @@ public class SimpleBotAI
         return -1;
     }
 
-    private int GetHardMove(Mark[] cells)
+    private int GetHardMove(Mark[] cells, Mark botMark, Mark playerMark)
     {
         int bestScore = -1000;
         int bestMove = -1;
@@ -51,8 +49,8 @@ public class SimpleBotAI
         {
             if (cells[i] == Mark.Empty)
             {
-                cells[i] = Mark.O;
-                int score = MiniMax(cells, false);
+                cells[i] = botMark;
+                int score = MiniMax(cells, false, botMark, playerMark);
                 cells[i] = Mark.Empty;
                 if (score > bestScore)
                 {
@@ -65,11 +63,11 @@ public class SimpleBotAI
         return bestMove;
     }
 
-    private int MiniMax(Mark[] cells, bool isBotTurn)// логика выбора клетки для бота
+    private int MiniMax(Mark[] cells, bool isBotTurn, Mark botMark, Mark playerMark)// логика выбора клетки для бота
     {
-        if (GameRules.CheckWin(cells, Mark.O, out _))
+        if (GameRules.CheckWin(cells, botMark, out _))
             return +10;
-        if (GameRules.CheckWin(cells, Mark.X, out _))
+        if (GameRules.CheckWin(cells, playerMark, out _))
             return -10;
         if (GameRules.IsDraw(cells)) return 0;
         if (isBotTurn)
@@ -79,8 +77,8 @@ public class SimpleBotAI
             {
                 if (cells[i] == Mark.Empty)
                 {
-                    cells[i] = Mark.O;
-                    int score = MiniMax(cells, false);
+                    cells[i] = botMark;
+                    int score = MiniMax(cells, false, botMark, playerMark);
                     cells[i] = Mark.Empty;
                     if (score > bestScore) bestScore = score;
                 }
@@ -94,8 +92,8 @@ public class SimpleBotAI
             {
                 if (cells[i] == Mark.Empty)
                 {
-                    cells[i] = Mark.X;
-                    int score = MiniMax(cells, true);
+                    cells[i] = playerMark;
+                    int score = MiniMax(cells, true, botMark, playerMark);
                     cells[i] = Mark.Empty;
                     if (score < bestScore) bestScore = score;
                 }

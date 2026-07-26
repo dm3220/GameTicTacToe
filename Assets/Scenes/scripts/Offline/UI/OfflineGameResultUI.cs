@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class OfflineGameResultUI : MonoBehaviour
 {
+    [SerializeField] private GameObject victoryPanel;
+    [SerializeField] private GameObject defeatPanel;
     [SerializeField] private GameObject playerOneWinPanel;
     [SerializeField] private GameObject playerTwoWinPanel;
     [SerializeField] private GameObject drawPanel;
@@ -10,12 +12,20 @@ public class OfflineGameResultUI : MonoBehaviour
     public void ShowWin(Mark winner)
     {
         HideAll();
-
-        if (winner == Mark.X)
-            playerOneWinPanel?.SetActive(true);
-        else if (winner == Mark.O)
-            playerTwoWinPanel?.SetActive(true);
-
+        if (GameModeSettings.PlayWithBot)
+        {
+            if (winner == GameModeSettings.PlayerMark)
+                victoryPanel?.SetActive(true);
+            else
+                defeatPanel?.SetActive(true);
+        }
+        else
+        {
+            if (winner == Mark.X)
+                playerOneWinPanel?.SetActive(true);
+            else if (winner == Mark.O)
+                playerTwoWinPanel?.SetActive(true);
+        }
         menuButton?.SetActive(true);
     }
 
@@ -31,6 +41,8 @@ public class OfflineGameResultUI : MonoBehaviour
     {
         playerOneWinPanel?.SetActive(false);
         playerTwoWinPanel?.SetActive(false);
+        victoryPanel?.SetActive(false);
+        defeatPanel?.SetActive(false);
         drawPanel?.SetActive(false);
         menuButton?.SetActive(false);
     }

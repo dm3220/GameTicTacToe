@@ -28,6 +28,8 @@ public class OfflineGameController : MonoBehaviour
 
     private BoardState boardState;
     private Mark currentPlayer = Mark.X;
+    private Mark playerMark;
+    private Mark botMark;
     private bool gameOver = false;
     private int[] winLine = new int[3];
     private SimpleBotAI bot;
@@ -36,7 +38,7 @@ public class OfflineGameController : MonoBehaviour
     private DiceEventSystem diceEventSystem;
     private MatchEffects matchEffects;
     private int turnsWithoutLine;
-
+    
     private void Start()
     {
         bot = new SimpleBotAI();
@@ -44,6 +46,14 @@ public class OfflineGameController : MonoBehaviour
         diceRoller = new DiceRoller();
         matchEffects = new MatchEffects();
         diceEventSystem = new DiceEventSystem();
+        playerMark = GameModeSettings.PlayerMark;
+        if (playerMark == Mark.O) botMark = Mark.X;
+        else botMark = Mark.O;
+        if (GameModeSettings.PlayWithBot && botMark == Mark.X)
+        {
+            BlockButton(true);
+            PauseCor = StartCoroutine(BotMoveDelay());
+        }
     }
 
     private void CheckInWin()
@@ -60,7 +70,7 @@ public class OfflineGameController : MonoBehaviour
     {
         if (gameOver) return;
         if (!boardState.IsCellEmpty(index)) return;
-        if (GameModeSettings.PlayWithBot && currentPlayer == Mark.O) return;
+        if (!gameOver && GameModeSettings.PlayWithBot && currentPlayer == botMark) return;
 
         buttonAnimator?.AnimateClick(boardUI.CellButtons[index]);
         boardState.SetCell(index, currentPlayer);
@@ -81,7 +91,7 @@ public class OfflineGameController : MonoBehaviour
         UpdateTurnUI();
         audioManager.PlayPlaceMark();
 
-        if (!gameOver && currentPlayer == Mark.O && GameModeSettings.PlayWithBot)
+        if (!gameOver && currentPlayer == botMark && GameModeSettings.PlayWithBot)
         {
             BlockButton(true);
             PauseCor = StartCoroutine(BotMoveDelay());
@@ -90,21 +100,21 @@ public class OfflineGameController : MonoBehaviour
 
     private void BotTurn()
     {
-        int move = bot.GetMove(boardState.Cells, GameModeSettings.Difficulty);
+        int move = bot.GetMove(boardState.Cells, GameModeSettings.Difficulty, botMark, playerMark);
 
         if (gameOver) return;
         if (move == -1) return;
         if (!boardState.IsCellEmpty(move)) return;
 
-        boardState.SetCell(move, Mark.O);
-        boardUI?.ShowMark(move, Mark.O);
+        boardState.SetCell(move, botMark);
+        boardUI?.ShowMark(move, botMark);
         cellAnimator?.AnimateAppear(boardUI.GetCellTransform(move));
         boardUI.CellButtons[move].interactable = false;
 
-        if (GameRules.CheckWin(boardState.Cells, Mark.O, out winLine))
+        if (GameRules.CheckWin(boardState.Cells, botMark, out winLine))
         {
             GameModeSettings.SetWinStreak(1);
-            StartCoroutine(HandleLineCompleted(Mark.O));
+            StartCoroutine(HandleLineCompleted(botMark));
             return;
         }
 
@@ -137,7 +147,7 @@ public class OfflineGameController : MonoBehaviour
     {
         if (gameOver) return;
 
-        if (currentPlayer == Mark.O && GameModeSettings.PlayWithBot && PauseCor == null)
+        if (currentPlayer == botMark && GameModeSettings.PlayWithBot && PauseCor == null)
         {
             PauseCor = StartCoroutine(BotMoveDelay());
             return;
@@ -191,6 +201,12 @@ public class OfflineGameController : MonoBehaviour
         turnIndicatorUI?.ShowTurn(currentPlayer);
         boardState.Clear();
         boardUI?.ResetBoard(boardState.Cells);
+        if (GameModeSettings.PlayWithBot && currentPlayer == botMark)
+        {
+            BlockButton(true);
+            PauseCor = StartCoroutine(BotMoveDelay());
+        }
+        else BlockButton(false);
     }
 
     private IEnumerator HandleDrawRound()
@@ -216,7 +232,7 @@ public class OfflineGameController : MonoBehaviour
         boardState.Clear();
         boardUI?.ResetBoard(boardState.Cells);
         diceUI.Hide();
-        if (currentPlayer == Mark.O) StartCoroutine(BotMoveDelay());
+        if (GameModeSettings.PlayWithBot && currentPlayer == botMark) PauseCor = StartCoroutine(BotMoveDelay());
         else BlockButton(false);
     }
 
@@ -335,7 +351,7 @@ public class OfflineGameController : MonoBehaviour
         boardUI?.ResetBoard(boardState.Cells);
 
         diceUI.Hide();
-        if (GameModeSettings.PlayWithBot && currentPlayer == Mark.O)
+        if (GameModeSettings.PlayWithBot && currentPlayer == botMark)
         {
             BlockButton(true);
             PauseCor = StartCoroutine(BotMoveDelay());
