@@ -14,7 +14,7 @@ public class OfflineGameController : MonoBehaviour
     [Header("UI")]
     [SerializeField] private OfflineBoardUI boardUI;
     [SerializeField] private OfflineGameResultUI resultUI;
-    [SerializeField] private TurnIndicatorUI turnIndicatorUI;
+    [SerializeField] private TurnIndicatorUI indicatorUI;
 
     [Header("Health and setting for healths")]
     [SerializeField] private HealthUI healthUI;
@@ -49,11 +49,14 @@ public class OfflineGameController : MonoBehaviour
         playerMark = GameModeSettings.PlayerMark;
         if (playerMark == Mark.O) botMark = Mark.X;
         else botMark = Mark.O;
+        indicatorUI?.ShowTurn(currentPlayer);
         if (GameModeSettings.PlayWithBot && botMark == Mark.X)
         {
             BlockButton(true);
             PauseCor = StartCoroutine(BotMoveDelay());
         }
+        healthUI?.Initialize(xHealth.MaxHealth);
+        healthUI?.Refresh(xHealth.CurrentHealth, oHealth.CurrentHealth);
     }
 
     private void CheckInWin()
@@ -168,7 +171,7 @@ public class OfflineGameController : MonoBehaviour
         if (currentPlayer == Mark.X) currentPlayer = Mark.O;
         else currentPlayer = Mark.X;
 
-        turnIndicatorUI?.ShowTurn(currentPlayer);
+        indicatorUI?.ShowTurn(currentPlayer);
     }
 
     public void ResetGameState()
@@ -198,7 +201,7 @@ public class OfflineGameController : MonoBehaviour
         healthUI.Refresh(xHealth.CurrentHealth, oHealth.CurrentHealth);
         diceUI.Hide();
         resultUI?.HideAll();
-        turnIndicatorUI?.ShowTurn(currentPlayer);
+        indicatorUI?.ShowTurn(currentPlayer);
         boardState.Clear();
         boardUI?.ResetBoard(boardState.Cells);
         if (GameModeSettings.PlayWithBot && currentPlayer == botMark)

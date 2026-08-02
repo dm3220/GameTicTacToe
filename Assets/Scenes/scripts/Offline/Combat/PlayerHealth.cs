@@ -8,7 +8,7 @@ public class PlayerHealth : MonoBehaviour
     public int MaxHealth => maxHealth;
     public int CurrentHealth => currentHealth;
 
-    private void Start()
+    private void Awake()
     {
         ResetHealth();
     }

@@ -8,6 +8,7 @@ public class Buttons : MonoBehaviour
     [SerializeField] GameObject panelMain;
     [SerializeField] GameObject panelSettings;
     [SerializeField] GameObject panelBot;
+    [SerializeField] GameObject panelProfile;
     [SerializeField] AudioManager audioManager;
 
     public static bool playWithBot;
@@ -19,6 +20,16 @@ public class Buttons : MonoBehaviour
         panelOffline?.SetActive(false);
         panelSettings?.SetActive(false);
         panelOnline?.SetActive(false);
+    }
+
+    public IEnumerator WaitProfile()
+    {
+        yield return new WaitForSeconds(0.8f);
+        panelMain?.SetActive(false);
+        panelOffline?.SetActive(false);
+        panelSettings?.SetActive(false);
+        panelOnline?.SetActive(false);
+        panelProfile?.SetActive(true);
     }
 
     public IEnumerator WaitOffline()
@@ -55,6 +66,7 @@ public class Buttons : MonoBehaviour
         panelSettings?.SetActive(false);
         panelOffline?.SetActive(false);
         panelOnline?.SetActive(false);
+        panelProfile?.SetActive(false);
     }
 
     public IEnumerator WaitBackBot()
@@ -105,6 +117,12 @@ public class Buttons : MonoBehaviour
     {
         audioManager?.PlayButtonClick();
         StartCoroutine(WaitDifficultyBot());
+    }
+
+    public void OpenProfile()
+    {
+        audioManager?.PlayButtonClick();
+        StartCoroutine(WaitProfile());
     }
 
     public void SetBack()

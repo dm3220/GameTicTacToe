@@ -27,7 +27,7 @@ public class HealthUI : MonoBehaviour
     {
         if (xHealthSlider != null) xHealthSlider.value = xHealth;
         if (oHealthSlider != null) oHealthSlider.value = oHealth;
-        if (xHealthText != null) xHealthText.text = xHealth.ToString();
-        if (oHealthText != null) oHealthText.text = oHealth.ToString();
+        if (xHealthText != null) xHealthText.text = $"{xHealth} / {(int)xHealthSlider.maxValue}";
+        if (oHealthText != null) oHealthText.text = $"{oHealth} / {(int)oHealthSlider.maxValue}";
     }
 }

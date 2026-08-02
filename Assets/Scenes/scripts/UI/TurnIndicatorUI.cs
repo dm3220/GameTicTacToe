@@ -1,13 +1,24 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 public class TurnIndicatorUI : MonoBehaviour
 {
-    [SerializeField] private GameObject playerOneTurnPanel;
-    [SerializeField] private GameObject playerTwoTurnPanel;
+    [SerializeField] private Image playerOneImage;
+    [SerializeField] private Image playerTwoImage;
+    [SerializeField] private Color colorActive;
+    [SerializeField] private Color colorInactive;
 
     public void ShowTurn(Mark currentPlayer)
     {
-        playerOneTurnPanel?.SetActive(currentPlayer == Mark.X);
-        playerTwoTurnPanel?.SetActive(currentPlayer == Mark.O);
+        if (currentPlayer == Mark.X)
+        {
+            playerOneImage.color = colorActive;
+            playerTwoImage.color = colorInactive;
+        }
+        else if (currentPlayer == Mark.O)
+        {
+            playerOneImage.color = colorInactive;
+            playerTwoImage.color = colorActive;
+        }
     }
 }
