@@ -25,7 +25,7 @@ public class PlayerProfileUI : MonoBehaviour
     {
         nameText.text = playerProfile.Name;
         levelText.text = $"{playerProfile.Level}";
-        experienceText.text = $"Опыт : {playerProfile.Experience} / {playerProfile.RequiredExperience}";
+        experienceText.text = $"{playerProfile.Experience} / {playerProfile.RequiredExperience}";
         winText.text = $"{playerProfile.Wins}";
         lossText.text = $"{playerProfile.Losses}";
     }
