@@ -1,13 +1,31 @@
+using System;
+
 public class BoardState
 {
     private readonly Mark[] cells;
+    private readonly int sideSize;
+    public int SideSize { get { return sideSize; } }
 
     public Mark[] Cells => cells;
 
-    public BoardState(int size = 9)
+    public BoardState(int size)
     {
-        cells = new Mark[size];
+        if (size <= 0) throw new ArgumentException("Неправильный размер поля!");
+        sideSize = size;
+        cells = new Mark[size*size];
         Clear();
+    }
+
+    public bool IsCoordinateCorrect(int row, int column)
+    {
+        if (row >= 0 && row < sideSize && column >= 0 && column < sideSize) return true;
+        return false;
+    }
+
+    public int GetIndexCell(int row, int column)
+    {
+        if (!IsCoordinateCorrect(row, column)) throw new ArgumentException("Координата некорректная.");
+        return row * sideSize + column;
     }
 
     public Mark GetCell(int index)

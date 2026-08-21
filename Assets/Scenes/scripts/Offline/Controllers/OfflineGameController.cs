@@ -42,7 +42,7 @@ public class OfflineGameController : MonoBehaviour
     private void Start()
     {
         bot = new SimpleBotAI();
-        boardState = new BoardState();
+        boardState = new BoardState(3);
         diceRoller = new DiceRoller();
         matchEffects = new MatchEffects();
         diceEventSystem = new DiceEventSystem();
