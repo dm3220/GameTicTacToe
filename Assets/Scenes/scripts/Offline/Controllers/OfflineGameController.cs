@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -27,6 +28,8 @@ public class OfflineGameController : MonoBehaviour
     [SerializeField] private PlayerHealth oHealth;
 
     private BoardState boardState;
+    private BoardState boardStateOne;
+    private BoardState boardStateTwo;
     private Mark currentPlayer = Mark.X;
     private Mark playerMark;
     private Mark botMark;
@@ -43,6 +46,8 @@ public class OfflineGameController : MonoBehaviour
     {
         bot = new SimpleBotAI();
         boardState = new BoardState(3);
+        boardStateOne = new BoardState(3);
+        boardStateTwo = new BoardState(3);
         diceRoller = new DiceRoller();
         matchEffects = new MatchEffects();
         diceEventSystem = new DiceEventSystem();
@@ -57,6 +62,18 @@ public class OfflineGameController : MonoBehaviour
         }
         healthUI?.Initialize(xHealth.MaxHealth);
         healthUI?.Refresh(xHealth.CurrentHealth, oHealth.CurrentHealth);
+        boardStateOne.SetCell(0, Mark.X);
+        Debug.Log(boardStateOne.GetCell(0));
+        Debug.Log(boardStateTwo.GetCell(0));
+        Debug.Log(GetBoardStateForMark(Mark.X));
+        Debug.Log(GetBoardStateForMark(Mark.O));
+    }
+
+    private BoardState GetBoardStateForMark(Mark mark)
+    {
+        if (mark == Mark.X) return boardStateOne;
+        else if (mark == Mark.O) return boardStateTwo;
+        else throw new ArgumentException("Неправильный аргумент.", nameof(mark));
     }
 
     private void CheckInWin()

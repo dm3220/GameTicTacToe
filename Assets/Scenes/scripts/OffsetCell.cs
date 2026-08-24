@@ -9,4 +9,10 @@ public class OffsetCell
 
     public int Row { get { return row; } }
     public int Column { get { return column; } }
+
+    public OffsetCell(int row, int column)
+    {
+        this.row = row;
+        this.column = column;
+    }
 }

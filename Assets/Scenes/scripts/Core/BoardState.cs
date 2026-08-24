@@ -30,25 +30,19 @@ public class BoardState
 
     public Mark GetCell(int index)
     {
-        if (index < 0 || index >= cells.Length)
-            return Mark.Empty;
-
+        CheckExceptableIndex(index);
         return cells[index];
     }
 
     public bool IsCellEmpty(int index)
     {
-        if (index < 0 || index >= cells.Length)
-            return false;
-
+        CheckExceptableIndex(index);
         return cells[index] == Mark.Empty;
     }
 
     public void SetCell(int index, Mark mark)
     {
-        if (index < 0 || index >= cells.Length)
-            return;
-
+        CheckExceptableIndex(index);
         cells[index] = mark;
     }
 
@@ -58,5 +52,15 @@ public class BoardState
         {
             cells[i] = Mark.Empty;
         }
+    }
+
+    public void ClearCell(int index)
+    {
+        CheckExceptableIndex(index);
+        cells[index] = Mark.Empty;
+    }
+    private void CheckExceptableIndex(int index)//проверка на ошибку в массиве
+    {
+        if (index < 0 || index >= cells.Length) throw new ArgumentOutOfRangeException("Индекс за пределами массива.");
     }
 }
