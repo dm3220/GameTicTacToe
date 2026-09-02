@@ -6,7 +6,11 @@ public class StructureData : ScriptableObject
 {
     [SerializeField] private string nameStructure;
     [SerializeField] private List<OffsetCell> offsetCell;
+    [SerializeField] private EffectStructure effectStructure;
+    [SerializeField] private int effectValue;
 
     public string StructureName { get { return nameStructure; } }
     public IReadOnlyList<OffsetCell> OffsetCells { get { return offsetCell; } }
+    public EffectStructure EffectStructure { get { return effectStructure; } }
+    public int EffectValue { get { return effectValue; } }
 }

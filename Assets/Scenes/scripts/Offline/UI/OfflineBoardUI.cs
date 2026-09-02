@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using System;
 
 public class OfflineBoardUI : MonoBehaviour
 {
@@ -72,6 +73,25 @@ public class OfflineBoardUI : MonoBehaviour
             {
                 cellButtons[i].interactable = true;
                 cellButtons[i].image.color = Color.white;
+            }
+        }
+    }
+
+    public void RefreshUIEmptyCells(Mark[] cells)
+    {
+        if (cells == null) throw new ArgumentNullException(nameof(cells), "Пришёл null массив клеток.");
+        for (int i = 0; i < cells.Length; i++)
+        {
+            if (cells[i] == Mark.Empty)
+            {
+                if (cellImages[i] == null) throw new ArgumentNullException(nameof(cellImages), "Пришёл null элемент изображений.");
+                if (cellButtons[i] == null) throw new ArgumentNullException(nameof(cellButtons), "Пришёл null элемент кнопок.");
+                cellImages[i].sprite = RestartSprite;
+                cellImages[i].transform.localScale = Vector3.one;
+                Color color = cellImages[i].color;
+                color.a = 0f;
+                cellImages[i].color = color;
+                cellButtons[i].interactable = true;
             }
         }
     }
