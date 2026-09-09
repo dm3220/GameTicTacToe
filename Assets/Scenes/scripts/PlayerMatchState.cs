@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using UnityEngine;
 
 public class PlayerMatchState
 {
@@ -8,6 +10,7 @@ public class PlayerMatchState
     private int valueDefence;
     private StructureData currentStructure;
     private StructureData lastActivatedStructure;
+    private int currentProgress;
     private readonly List <StructureData> structureDatas;
 
     public Mark PlayerMark {  get { return playerMark; } }
@@ -15,6 +18,8 @@ public class PlayerMatchState
     public int ValueDefence { get { return valueDefence; } }
     public StructureData CurrentStructure { get { return currentStructure; } }
     public StructureData LastActivatedStructure { get { return lastActivatedStructure; } }
+    public int CurrentProgress { get { return currentProgress; } }
+    public bool CanInterfere {  get { return currentProgress == 3; } }
     public IReadOnlyList<StructureData> StructureDatas { get { return structureDatas; } }
 
     public PlayerMatchState(Mark mark, BoardState boardState, IReadOnlyList<StructureData> structureDatas)//конструктор для run time данных игрока
@@ -30,6 +35,20 @@ public class PlayerMatchState
         playerMark = mark;
         playerBoardState = boardState;
         this.structureDatas = new List<StructureData>(structureDatas);
+    }
+
+    public void ResetProgress()
+    {
+        currentProgress = 0;
+    }
+
+    public void AddProgress(int amount)
+    {
+        if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount), "Значение не может быть отрицательным.");
+        int result;
+        result = currentProgress + amount;
+        if (result <= 3) currentProgress = result;
+        else currentProgress = 3;
     }
 
     public void ChangeStructure(StructureData structureData)//смена структуры

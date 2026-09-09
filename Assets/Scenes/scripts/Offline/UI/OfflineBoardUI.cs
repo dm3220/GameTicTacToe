@@ -1,6 +1,7 @@
+using System;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
-using System;
 
 public class OfflineBoardUI : MonoBehaviour
 {
@@ -31,6 +32,21 @@ public class OfflineBoardUI : MonoBehaviour
         }
     }
 
+    public void RefreshBlockedCells(BoardState boardState)
+    {
+        if (boardState == null) return;
+
+        for (int i = 0; i < cellButtons.Length; i++)
+        {
+            if (boardState.IsCellBlocked(i))
+            {
+                cellButtons[i].interactable = false;
+                cellButtons[i].image.color = new Color(0f, 140f / 255f, 170f / 255f);
+            }
+            else if (boardState.IsCellEmpty(i)) cellButtons[i].image.color = Color.white;
+        }
+    }
+
     public void SetButtonsBlocked(bool blocked, Mark[] cells)
     {
         if (cells == null) return;
@@ -50,6 +66,19 @@ public class OfflineBoardUI : MonoBehaviour
                 cellButtons[i].interactable = empty;
                 cellButtons[i].image.color = empty ? Color.white : cellButtons[i].image.color;
             }
+        }
+    }
+
+    public void SetButtonsRemoved(Mark[] cells)
+    {
+        if (cells == null) return;
+
+        for (int i = 0; i < cellButtons.Length; i++)
+        {
+            if (cellButtons[i] == null) continue;
+
+            if (cells[i] != Mark.Empty) cellButtons[i].interactable = true;
+            else cellButtons[i].interactable = false;
         }
     }
 

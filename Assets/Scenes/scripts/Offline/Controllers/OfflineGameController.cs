@@ -49,6 +49,7 @@ public class OfflineGameController : MonoBehaviour
     private DiceEventSystem diceEventSystem;
     private MatchEffects matchEffects;
     private int turnsWithoutLine;
+    private CurrentMoveType currentMoveType;
     
     private void Start()
     {
@@ -58,6 +59,8 @@ public class OfflineGameController : MonoBehaviour
         playerMatchStateTwo = new PlayerMatchState(Mark.O, new BoardState(3), structureDataTwo);
         playerMatchStateOne.ChangeStructure(structureDataOne[0]);
         playerMatchStateTwo.ChangeStructure(structureDataTwo[0]);
+        playerMatchStateOne.PlayerBoardState.SetCellType(0, CellType.Power);
+        playerMatchStateTwo.PlayerBoardState.SetCellType(0, CellType.Power);
         matcher = new StructureMatcher();
         diceRoller = new DiceRoller();
         matchEffects = new MatchEffects();
@@ -73,7 +76,42 @@ public class OfflineGameController : MonoBehaviour
         }
         healthUI?.Initialize(xHealth.MaxHealth);
         healthUI?.Refresh(xHealth.CurrentHealth, oHealth.CurrentHealth);
+        Debug.Log(playerMatchStateOne.PlayerBoardState.GetCellType(0));
+        Debug.Log(playerMatchStateTwo.PlayerBoardState.GetCellType(0));
         RefreshBoard();
+    }
+
+    public void SetBlock()
+    {
+        if (gameOver) return;
+        PlayerMatchState runTimePlayer = GetPlayerMatchState(currentPlayer);
+        if (!runTimePlayer.CanInterfere) return;
+        currentMoveType = CurrentMoveType.Block;
+        RefreshBoard();
+    }
+
+    public void SetRemove()
+    {
+        if (gameOver) return;
+        PlayerMatchState runTimePlayer = GetPlayerMatchState(currentPlayer);
+        if (!runTimePlayer.CanInterfere) return;
+        currentMoveType = CurrentMoveType.Remove;
+        RefreshBoard();
+    }
+
+    private void AddProgressForStructure(StructureData structureData, PlayerMatchState playerMatchState)
+    {
+        if (structureData == null) throw new ArgumentNullException(nameof(structureData), "structureData null.");
+        if (playerMatchState == null) throw new ArgumentNullException(nameof(playerMatchState), "playerMatchState null.");
+        switch (structureData.StructureType)
+        {
+            case StructureType.Basic:
+                playerMatchState.AddProgress(1);
+                break;
+            case StructureType.Special:
+                playerMatchState.AddProgress(2);
+                break;
+        }
     }
 
     public void ChangeActiveStructure(StructureData structureData)//изменение активной структуры
@@ -91,24 +129,38 @@ public class OfflineGameController : MonoBehaviour
         UpdateTurn();
     }
 
-    private void ApplyEffectStructure(StructureData structureData, Mark mark)//применение эффекта структуры(урона и тд)
+    private int CalculateEndValueEffect(BoardState boardState, StructureData structureData, IReadOnlyList <int> indexFindStructure)
+    {
+        if (boardState == null) throw new ArgumentNullException(nameof(boardState), "Значение boardState null");
+        if (structureData == null) throw new ArgumentNullException(nameof(structureData), "Значение structureData null");
+        if (indexFindStructure == null) throw new ArgumentNullException(nameof(indexFindStructure), "Значение indexFindStructure null");
+        int value = structureData.EffectValue;
+        foreach (int i in indexFindStructure)
+        {
+            if (boardState.GetCellType(i) == CellType.Power && !boardState.IsCellBlocked(i))
+            {
+                value = value + value * 1 / 2;
+                break;
+            }
+        }
+        return value;
+    }
+
+    private void ApplyEffectStructure(StructureData structureData, Mark mark, int value)//применение эффекта структуры(урона и тд)
     {
         if (structureData == null) throw new ArgumentNullException(nameof(structureData), "Значение null у данных структуры.");
         switch(structureData.EffectStructure)
         {
             case EffectStructure.Damage:
                 Mark enemy = GetDefender(mark);
-                int damage = structureData.EffectValue;
-                ApplyDamageToPlayer(enemy, damage);
+                ApplyDamageToPlayer(enemy, value);
                 break;
             case EffectStructure.Heal:
-                int heal = structureData.EffectValue;
-                HealPlayer(mark, heal);
+                HealPlayer(mark, value);
                 break;
             case EffectStructure.Defence:
                 PlayerMatchState player = GetPlayerMatchState(mark);
-                int defence = structureData.EffectValue;
-                player.SetDefence(defence);
+                player.SetDefence(value);
                 break;
         }
     }
@@ -139,12 +191,31 @@ public class OfflineGameController : MonoBehaviour
         Mark enemy = GetDefender(currentPlayer);
         BoardState enemyBoardState = GetBoardStateForMark(enemy);
         OfflineBoardUI enemyBoardUI = GetBoardUIForMark(enemy);
-        currentBoardUI.SetButtonsBlocked(false, currentBoardState.Cells);
-        enemyBoardUI.SetButtonsBlocked(true, enemyBoardState.Cells);
+
+        if (currentMoveType == CurrentMoveType.Build)
+        {
+            currentBoardUI.SetButtonsBlocked(false, currentBoardState.Cells);
+            enemyBoardUI.SetButtonsBlocked(true, enemyBoardState.Cells);
+        }
+        else if (currentMoveType == CurrentMoveType.Block)
+        {
+            currentBoardUI.SetButtonsBlocked(true, currentBoardState.Cells);
+            enemyBoardUI.SetButtonsBlocked(false, enemyBoardState.Cells);
+        }
+        else if (currentMoveType == CurrentMoveType.Remove)
+        {
+            currentBoardUI.SetButtonsBlocked(true, currentBoardState.Cells);
+            enemyBoardUI.SetButtonsRemoved(enemyBoardState.Cells);
+        }
+
+        currentBoardUI.RefreshBlockedCells(currentBoardState);
+        enemyBoardUI.RefreshBlockedCells(enemyBoardState);
     }
 
     private void UpdateTurn()//смена хода игроков
     {
+        GetBoardStateForMark(currentPlayer).ReduceTimeToBlock();
+
         if (currentPlayer == Mark.X) currentPlayer = Mark.O;
         else currentPlayer = Mark.X;
 
@@ -164,9 +235,54 @@ public class OfflineGameController : MonoBehaviour
         }
     }
 
+    private void ProcessBlockEnemy(int index)//процесс блокировки клетки
+    {
+        Mark enemy = GetDefender(currentPlayer);
+        BoardState boardStateEnemy = GetBoardStateForMark(enemy);
+        PlayerMatchState runTimePlayer = GetPlayerMatchState(currentPlayer);
+
+        if (!runTimePlayer.CanInterfere) return;
+        if (!boardStateEnemy.IsCellEmpty(index)) return;
+        if (boardStateEnemy.IsCellBlocked(index)) return;
+
+        boardStateEnemy.SetCellBlock(index, 2);
+        runTimePlayer.ResetProgress();
+        currentMoveType = CurrentMoveType.Build;
+
+        UpdateTurn();
+    }
+
+    private void ProcessRemoveEnemy(int index)//процесс удаления знака
+    {
+        Mark enemy = GetDefender(currentPlayer);
+        BoardState boardStateEnemy = GetBoardStateForMark(enemy);
+        OfflineBoardUI offlineBoardUIEnemy = GetBoardUIForMark(enemy);
+        PlayerMatchState runTimePlayer = GetPlayerMatchState(currentPlayer);
+
+        if (!runTimePlayer.CanInterfere) return;
+        if (boardStateEnemy.IsCellEmpty(index)) return;
+
+        boardStateEnemy.ClearCell(index);
+        runTimePlayer.ResetProgress();
+        currentMoveType = CurrentMoveType.Build;
+
+        offlineBoardUIEnemy.RefreshUIEmptyCells(boardStateEnemy.Cells);
+        UpdateTurn();
+    }
+
     public void OnCellClicked(int index)//что будет происходить при нажатии на одну клетку поля
     {
         if (gameOver) return;
+        if (currentMoveType == CurrentMoveType.Block)
+        {
+            ProcessBlockEnemy(index);
+            return;
+        }
+        if (currentMoveType == CurrentMoveType.Remove)
+        {
+            ProcessRemoveEnemy(index);
+            return;
+        }
 
         BoardState currentBoardState = GetBoardStateForMark(currentPlayer);
         OfflineBoardUI currentBoardUI = GetBoardUIForMark(currentPlayer);
@@ -176,6 +292,7 @@ public class OfflineGameController : MonoBehaviour
         if (!currentBoardState.IsCellEmpty(index)) return;
         if (GameModeSettings.PlayWithBot && currentPlayer == botMark) return;
         if (currentStructure == runTimePlayer.LastActivatedStructure) return;
+        if (currentBoardState.IsCellBlocked(index)) return;
 
         currentBoardState.SetCell(index, currentPlayer);
         buttonAnimator?.AnimateClick(currentBoardUI.CellButtons[index]);
@@ -186,8 +303,10 @@ public class OfflineGameController : MonoBehaviour
 
         if (result.Coincidence)// применяем эффект для структуры и удаляем найденную структуру
         {
-            ApplyEffectStructure(currentStructure, currentPlayer);
+            int resultValue = CalculateEndValueEffect(currentBoardState, currentStructure, result.IndexFindStructure);
+            ApplyEffectStructure(currentStructure, currentPlayer, resultValue);
             runTimePlayer.SetLastActivatedStructure(currentStructure);
+            AddProgressForStructure(currentStructure, runTimePlayer);
             foreach (var indexFind in result.IndexFindStructure)
             {
                 currentBoardState.ClearCell(indexFind);
@@ -195,6 +314,7 @@ public class OfflineGameController : MonoBehaviour
             currentBoardUI.RefreshUIEmptyCells(currentBoardState.Cells);
             IsEndMatchAfterEffect(currentPlayer);//проверка на то если хп врага меньше 0 то заканчиваем матч
         }
+        Debug.Log($"{currentPlayer}: {runTimePlayer.CurrentProgress}");
         if (gameOver) return;
 
         UpdateTurn();//смена игроков

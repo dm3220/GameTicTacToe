@@ -1,8 +1,11 @@
 using System;
+using System.Reflection;
 
 public class BoardState
 {
     private readonly Mark[] cells;
+    private readonly CellType[] cellsType;
+    private readonly int[] blockTurns;
     private readonly int sideSize;
     public int SideSize { get { return sideSize; } }
 
@@ -13,7 +16,48 @@ public class BoardState
         if (size <= 0) throw new ArgumentException("Неправильный размер поля!");
         sideSize = size;
         cells = new Mark[size*size];
+        cellsType = new CellType[size * size];
+        blockTurns = new int[size * size];
         Clear();
+    }
+
+    public void ReduceTimeToBlock()
+    {
+        for (int i = 0; i < blockTurns.Length; i++)
+        {
+            if (blockTurns[i] > 0) blockTurns[i] -= 1;
+        }
+    }
+
+    public int GetCellBlock(int index)
+    {
+        CheckExceptableIndex(index);
+        return blockTurns[index];
+    }
+
+    public void SetCellBlock(int index, int blockTurn)
+    {
+        CheckExceptableIndex(index);
+        if (blockTurn < 0) throw new ArgumentOutOfRangeException(nameof(blockTurn), "blockTurn не может быть отрицательным");
+        blockTurns[index] = blockTurn;
+    }
+
+    public bool IsCellBlocked(int index)
+    {
+        CheckExceptableIndex(index);
+        return blockTurns[index] > 0;
+    }
+
+    public CellType GetCellType(int index)
+    {
+        CheckExceptableIndex(index);
+        return cellsType[index];
+    }
+
+    public void SetCellType(int index, CellType cellType)
+    {
+        CheckExceptableIndex(index);
+        cellsType[index] = cellType;
     }
 
     public bool IsCoordinateCorrect(int row, int column)
