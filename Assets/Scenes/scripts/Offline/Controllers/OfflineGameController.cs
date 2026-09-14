@@ -13,7 +13,6 @@ public class OfflineGameController : MonoBehaviour
     [SerializeField] private ButtonAnimator buttonAnimator;
 
     [Header("UI")]
-    [SerializeField] private OfflineBoardUI boardUI;
     [SerializeField] private OfflineBoardUI boardUIOne;
     [SerializeField] private OfflineBoardUI boardUITwo;
     [SerializeField] private OfflineGameResultUI resultUI;
@@ -262,6 +261,7 @@ public class OfflineGameController : MonoBehaviour
         StructureData currentStructure = runTimePlayer.CurrentStructure;
         ResultObject result = matcher.SearchStructure(currentBoardState, currentStructure, player);
 
+        if (runTimePlayer == null) return;
         if (result.Coincidence)// применяем эффект для структуры и удаляем найденную структуру
         {
             int resultValue = CalculateEndValueEffect(currentBoardState, currentStructure, result.IndexFindStructure);
@@ -307,6 +307,8 @@ public class OfflineGameController : MonoBehaviour
         cellAnimator?.AnimateAppear(currentBoardUI.GetCellTransform(index));
         currentBoardUI.CellButtons[index].interactable = false;
         ProcessingActiveStructure(currentPlayer);
+
+        if (gameOver) return;
         Debug.Log($"{currentPlayer}: {runTimePlayer.CurrentProgress}");
 
         UpdateTurn();//смена игроков
@@ -335,6 +337,7 @@ public class OfflineGameController : MonoBehaviour
         cellAnimator?.AnimateAppear(offlineboardUIBot.GetCellTransform(move));
         offlineboardUIBot.CellButtons[move].interactable = false;
         ProcessingActiveStructure(botMark);
+        if (gameOver) return;
 
         audioManager?.PlayPlaceMark();
         UpdateTurn();
