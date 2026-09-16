@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 
 public class BoardState
 {
@@ -19,6 +18,18 @@ public class BoardState
         cellsType = new CellType[size * size];
         blockTurns = new int[size * size];
         Clear();
+    }
+
+    public BoardState CopyBoardState()
+    {
+        BoardState copyBoard = new BoardState(sideSize);
+        for (int i = 0; i < Cells.Length; i++)
+        {
+            copyBoard.SetCell(i, GetCell(i));
+            copyBoard.SetCellType(i, GetCellType(i));
+            copyBoard.SetCellBlock(i, GetCellBlock(i));
+        }
+        return copyBoard;
     }
 
     public void ReduceTimeToBlock()

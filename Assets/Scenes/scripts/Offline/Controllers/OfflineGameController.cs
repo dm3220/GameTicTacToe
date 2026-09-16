@@ -59,6 +59,7 @@ public class OfflineGameController : MonoBehaviour
         }
         healthUI?.Initialize(xHealth.MaxHealth);
         healthUI?.Refresh(xHealth.CurrentHealth, oHealth.CurrentHealth);
+        currentMoveType = CurrentMoveType.Build;
         Debug.Log(playerMatchStateOne.PlayerBoardState.GetCellType(0));
         Debug.Log(playerMatchStateTwo.PlayerBoardState.GetCellType(0));
         RefreshBoard();
@@ -258,10 +259,10 @@ public class OfflineGameController : MonoBehaviour
         BoardState currentBoardState = GetBoardStateForMark(player);
         OfflineBoardUI currentBoardUI = GetBoardUIForMark(player);
         PlayerMatchState runTimePlayer = GetPlayerMatchState(player);
+        if (runTimePlayer == null) return;
         StructureData currentStructure = runTimePlayer.CurrentStructure;
         ResultObject result = matcher.SearchStructure(currentBoardState, currentStructure, player);
 
-        if (runTimePlayer == null) return;
         if (result.Coincidence)// применяем эффект для структуры и удаляем найденную структуру
         {
             int resultValue = CalculateEndValueEffect(currentBoardState, currentStructure, result.IndexFindStructure);
@@ -325,17 +326,21 @@ public class OfflineGameController : MonoBehaviour
     {
         if (gameOver) return;
 
+        PlayerMatchState botMatchState = GetPlayerMatchState(botMark);
+        StructureData botStructureData = botMatchState.CurrentStructure;
         BoardState boardstateBot = GetBoardStateForMark(botMark);
         OfflineBoardUI offlineboardUIBot = GetBoardUIForMark(botMark);
-        int move = bot.GetMove(boardstateBot.Cells, GameModeSettings.Difficulty, botMark, playerMark);
+        Debug.Log(botStructureData.StructureName);
+        BotMove move = bot.GetMove(GameModeSettings.Difficulty, botMark, playerMark, botStructureData, boardstateBot);
 
-        if (move == -1) return;
-        if (!boardstateBot.IsCellEmpty(move)) return;
+        if (move.Index == -1) return;
+        if (!boardstateBot.IsCellEmpty(move.Index)) return;
+        if (move.CurrentMoveType != CurrentMoveType.Build) return;
 
-        boardstateBot.SetCell(move, botMark);
-        offlineboardUIBot.ShowMark(move, botMark);
-        cellAnimator?.AnimateAppear(offlineboardUIBot.GetCellTransform(move));
-        offlineboardUIBot.CellButtons[move].interactable = false;
+        boardstateBot.SetCell(move.Index, botMark);
+        offlineboardUIBot.ShowMark(move.Index, botMark);
+        cellAnimator?.AnimateAppear(offlineboardUIBot.GetCellTransform(move.Index));
+        offlineboardUIBot.CellButtons[move.Index].interactable = false;
         ProcessingActiveStructure(botMark);
         if (gameOver) return;
 
@@ -383,6 +388,7 @@ public class OfflineGameController : MonoBehaviour
         gameOver = false;
         currentPlayer = Mark.X;
         PauseCor = null;
+        currentMoveType = CurrentMoveType.Build;
     }
 
     public void Restart()//рестарт игры
