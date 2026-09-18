@@ -225,11 +225,11 @@ public class OfflineGameController : MonoBehaviour
         }
     }
 
-    private void ProcessBlockEnemy(int index)//процесс блокировки клетки
+    private void ProcessBlockEnemy(int index, Mark player)//процесс блокировки клетки
     {
-        Mark enemy = GetDefender(currentPlayer);
+        Mark enemy = GetDefender(player);
         BoardState boardStateEnemy = GetBoardStateForMark(enemy);
-        PlayerMatchState runTimePlayer = GetPlayerMatchState(currentPlayer);
+        PlayerMatchState runTimePlayer = GetPlayerMatchState(player);
 
         if (!runTimePlayer.CanInterfere) return;
         if (!boardStateEnemy.IsCellEmpty(index)) return;
@@ -242,12 +242,12 @@ public class OfflineGameController : MonoBehaviour
         UpdateTurn();
     }
 
-    private void ProcessRemoveEnemy(int index)//процесс удаления знака
+    private void ProcessRemoveEnemy(int index, Mark player)//процесс удаления знака
     {
-        Mark enemy = GetDefender(currentPlayer);
+        Mark enemy = GetDefender(player);
         BoardState boardStateEnemy = GetBoardStateForMark(enemy);
         OfflineBoardUI offlineBoardUIEnemy = GetBoardUIForMark(enemy);
-        PlayerMatchState runTimePlayer = GetPlayerMatchState(currentPlayer);
+        PlayerMatchState runTimePlayer = GetPlayerMatchState(player);
 
         if (!runTimePlayer.CanInterfere) return;
         if (boardStateEnemy.IsCellEmpty(index)) return;
@@ -257,7 +257,6 @@ public class OfflineGameController : MonoBehaviour
         currentMoveType = CurrentMoveType.Build;
 
         offlineBoardUIEnemy.RefreshUIEmptyCells(boardStateEnemy.Cells);
-        UpdateTurn();
     }
 
     private void ProcessingActiveStructure(Mark player, ResultObject result)
@@ -288,12 +287,12 @@ public class OfflineGameController : MonoBehaviour
         if (gameOver) return;
         if (currentMoveType == CurrentMoveType.Block)
         {
-            ProcessBlockEnemy(index);
+            ProcessBlockEnemy(index, currentPlayer);
             return;
         }
         if (currentMoveType == CurrentMoveType.Remove)
         {
-            ProcessRemoveEnemy(index);
+            ProcessRemoveEnemy(index, currentPlayer);
             return;
         }
 
@@ -330,12 +329,31 @@ public class OfflineGameController : MonoBehaviour
         StructureData botStructureData = botMatchState.CurrentStructure;
         BoardState boardstateBot = GetBoardStateForMark(botMark);
         OfflineBoardUI offlineboardUIBot = GetBoardUIForMark(botMark);
-        BotMove move = bot.GetMove(GameModeSettings.Difficulty, botMark, playerMark, botStructureData, boardstateBot);
+        BotMove move = GetBotMove(botStructureData, boardstateBot, botMatchState);
 
         if (move.Index == -1) return;
+        if (move.CurrentMoveType == CurrentMoveType.Remove)
+        {
+            ProcessRemoveEnemy(move.Index, botMark);
+            BotMove newMove = GetBotMove(botStructureData, boardstateBot, botMatchState);
+            if (newMove.Index == -1) return;
+            BuildBot(botMatchState, botStructureData, boardstateBot, offlineboardUIBot, newMove);
+            return;
+        }
         if (!boardstateBot.IsCellEmpty(move.Index)) return;
-        if (move.CurrentMoveType != CurrentMoveType.Build) return;
 
+        BuildBot(botMatchState, botStructureData, boardstateBot, offlineboardUIBot, move);
+
+        if (!gameOver) BlockButton(false);
+    }
+
+    private BotMove GetBotMove(StructureData botStructureData, BoardState boardstateBot, PlayerMatchState botMatchState)
+    {
+        return bot.GetMove(GameModeSettings.Difficulty, botMark, playerMark, botStructureData, boardstateBot, GetBoardStateForMark(playerMark), botMatchState);
+    }
+
+    private void BuildBot(PlayerMatchState botMatchState, StructureData botStructureData, BoardState boardstateBot, OfflineBoardUI offlineboardUIBot, BotMove move)
+    {
         boardstateBot.SetCell(move.Index, botMark);
         offlineboardUIBot.ShowMark(move.Index, botMark);
         cellAnimator?.AnimateAppear(offlineboardUIBot.GetCellTransform(move.Index));
@@ -350,8 +368,6 @@ public class OfflineGameController : MonoBehaviour
         Debug.Log(botMatchState.LastActivatedStructure);
         audioManager?.PlayPlaceMark();
         UpdateTurn();
-
-        if (!gameOver) BlockButton(false);
     }
 
     private void BlockButton(bool blocked)//блокировка кнопок

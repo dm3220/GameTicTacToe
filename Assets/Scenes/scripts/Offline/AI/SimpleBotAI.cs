@@ -60,16 +60,24 @@ public class SimpleBotAI
         return currentIndexs;
     }
 
-    public BotMove GetMove(BotDifficulty _Difficulty, Mark botMark, Mark playerMark, StructureData structureData, BoardState boardState)
+    public BotMove GetMove(BotDifficulty _Difficulty, Mark botMark, Mark playerMark, StructureData structureData, BoardState botboardState, BoardState playerBoardState, PlayerMatchState botMatchState)
     {
-        List<int> result = RightMove(boardState, structureData, botMark);
-        Debug.Log(result.Count);
+        List<int> result = RightMove(botboardState, structureData, botMark);
+        List<int> currentIndexs = SearchRemoveOrBlock(playerBoardState, playerMark);
         int index = GetRandomIndex(result);
         if (index != -1) return new BotMove(CurrentMoveType.Build, index);
-        if (_Difficulty == BotDifficulty.Easy) return new BotMove(CurrentMoveType.Build, GetEasyMove(boardState.Cells, botMark, playerMark));
-        if (_Difficulty == BotDifficulty.Normal) return new BotMove(CurrentMoveType.Build, GetNormalMove(boardState.Cells, botMark, playerMark));
-        if (_Difficulty == BotDifficulty.Hard) return new BotMove(CurrentMoveType.Build, GetHardMove(boardState.Cells, botMark, playerMark));
-        return new BotMove(CurrentMoveType.Build, GetNormalMove(boardState.Cells, botMark, playerMark));
+        if (botMatchState.CanInterfere)
+        {
+            if (currentIndexs.Count != 0)
+            {
+                int botIndex = GetRandomIndex(currentIndexs);
+                return new BotMove(CurrentMoveType.Remove, botIndex);
+            }
+        }
+        if (_Difficulty == BotDifficulty.Easy) return new BotMove(CurrentMoveType.Build, GetEasyMove(botboardState.Cells, botMark, playerMark));
+        if (_Difficulty == BotDifficulty.Normal) return new BotMove(CurrentMoveType.Build, GetNormalMove(botboardState.Cells, botMark, playerMark));
+        if (_Difficulty == BotDifficulty.Hard) return new BotMove(CurrentMoveType.Build, GetHardMove(botboardState.Cells, botMark, playerMark));
+        return new BotMove(CurrentMoveType.Build, GetNormalMove(botboardState.Cells, botMark, playerMark));
     }
 
     private int GetEasyMove(Mark[] cells, Mark botMark, Mark playerMark)
