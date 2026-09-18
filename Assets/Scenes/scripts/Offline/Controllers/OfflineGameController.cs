@@ -205,6 +205,12 @@ public class OfflineGameController : MonoBehaviour
 
         indicatorUI.ShowTurn(currentPlayer);
         RefreshBoard();
+
+        if (!gameOver && currentPlayer == botMark && GameModeSettings.PlayWithBot)
+        {
+            BlockButton(true);
+            PauseCor = StartCoroutine(BotMoveDelay());
+        }
     }
 
     private void IsEndMatchAfterEffect(Mark mark)//проверка на окончание матча
@@ -254,14 +260,13 @@ public class OfflineGameController : MonoBehaviour
         UpdateTurn();
     }
 
-    private void ProcessingActiveStructure(Mark player)
+    private void ProcessingActiveStructure(Mark player, ResultObject result)
     {
         BoardState currentBoardState = GetBoardStateForMark(player);
         OfflineBoardUI currentBoardUI = GetBoardUIForMark(player);
         PlayerMatchState runTimePlayer = GetPlayerMatchState(player);
         if (runTimePlayer == null) return;
         StructureData currentStructure = runTimePlayer.CurrentStructure;
-        ResultObject result = matcher.SearchStructure(currentBoardState, currentStructure, player);
 
         if (result.Coincidence)// применяем эффект для структуры и удаляем найденную структуру
         {
@@ -307,19 +312,14 @@ public class OfflineGameController : MonoBehaviour
         currentBoardUI?.ShowMark(index, currentPlayer);
         cellAnimator?.AnimateAppear(currentBoardUI.GetCellTransform(index));
         currentBoardUI.CellButtons[index].interactable = false;
-        ProcessingActiveStructure(currentPlayer);
+        ResultObject result = matcher.SearchStructure(currentBoardState, currentStructure, currentPlayer);
+        ProcessingActiveStructure(currentPlayer, result);
 
         if (gameOver) return;
         Debug.Log($"{currentPlayer}: {runTimePlayer.CurrentProgress}");
 
         UpdateTurn();//смена игроков
         audioManager.PlayPlaceMark();
-
-        if (!gameOver && currentPlayer == botMark && GameModeSettings.PlayWithBot)
-        {
-            BlockButton(true);
-            PauseCor = StartCoroutine(BotMoveDelay());
-        }
     }
 
     private void BotTurn()
@@ -330,7 +330,6 @@ public class OfflineGameController : MonoBehaviour
         StructureData botStructureData = botMatchState.CurrentStructure;
         BoardState boardstateBot = GetBoardStateForMark(botMark);
         OfflineBoardUI offlineboardUIBot = GetBoardUIForMark(botMark);
-        Debug.Log(botStructureData.StructureName);
         BotMove move = bot.GetMove(GameModeSettings.Difficulty, botMark, playerMark, botStructureData, boardstateBot);
 
         if (move.Index == -1) return;
@@ -341,9 +340,14 @@ public class OfflineGameController : MonoBehaviour
         offlineboardUIBot.ShowMark(move.Index, botMark);
         cellAnimator?.AnimateAppear(offlineboardUIBot.GetCellTransform(move.Index));
         offlineboardUIBot.CellButtons[move.Index].interactable = false;
-        ProcessingActiveStructure(botMark);
-        if (gameOver) return;
+        ResultObject result = matcher.SearchStructure(boardstateBot, botStructureData, botMark);
+        ProcessingActiveStructure(botMark, result);
 
+        if (gameOver) return;
+        if (result.Coincidence) bot.GetNextStructure(botMatchState);
+
+        Debug.Log(botMatchState.CurrentStructure);
+        Debug.Log(botMatchState.LastActivatedStructure);
         audioManager?.PlayPlaceMark();
         UpdateTurn();
 

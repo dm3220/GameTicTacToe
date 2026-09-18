@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 public class SimpleBotAI
 {
@@ -36,9 +37,33 @@ public class SimpleBotAI
         return indexes[index];
     }
 
+    public StructureData GetNextStructure(PlayerMatchState playerMatchState)
+    {
+        IReadOnlyList <StructureData> structureDatas = playerMatchState.StructureDatas;
+        List <StructureData> curruntDatas = new List <StructureData>();
+        for (int i = 0;i < structureDatas.Count; i++)
+        {
+            if (structureDatas[i] == playerMatchState.LastActivatedStructure) continue;
+            curruntDatas.Add(structureDatas[i]);
+        }
+        playerMatchState.ChangeStructure(curruntDatas[Random.Range(0, curruntDatas.Count)]);
+        return playerMatchState.CurrentStructure;
+    }
+
+    public List <int> SearchRemoveOrBlock(BoardState boardState, Mark mark)
+    {
+        List <int> currentIndexs = new List <int>();
+        for (int i = 0; i < boardState.Cells.Length; i++)
+        {
+            if (boardState.Cells[i] == mark) currentIndexs.Add(i);
+        }
+        return currentIndexs;
+    }
+
     public BotMove GetMove(BotDifficulty _Difficulty, Mark botMark, Mark playerMark, StructureData structureData, BoardState boardState)
     {
         List<int> result = RightMove(boardState, structureData, botMark);
+        Debug.Log(result.Count);
         int index = GetRandomIndex(result);
         if (index != -1) return new BotMove(CurrentMoveType.Build, index);
         if (_Difficulty == BotDifficulty.Easy) return new BotMove(CurrentMoveType.Build, GetEasyMove(boardState.Cells, botMark, playerMark));
