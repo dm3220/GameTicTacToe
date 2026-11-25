@@ -9,6 +9,8 @@ public class MatchmakingController : MonoBehaviour
 {
     private ISession currentSession;
     private bool isMatchmaking;
+    private bool isMatchStarting;
+    private bool isLeavingSession;
     private CancellationTokenSource matchmakingCts;
     public async void StartMatchmaking()
     {
@@ -50,6 +52,7 @@ public class MatchmakingController : MonoBehaviour
             if (currentSession.IsHost) Debug.Log("Я Host сессии.");
             else Debug.Log("Я Client сессии.");
             currentSession.PlayerJoined += OnPlayerJoined;
+            CheckMatchReady();
             Debug.Log($"Игроков в сессии: {currentSession.PlayerCount}/{currentSession.MaxPlayers}");
             Debug.Log($"Состояние сети: {currentSession.Network.State}");
         }
@@ -78,29 +81,52 @@ public class MatchmakingController : MonoBehaviour
     private void OnPlayerJoined(ulong playerId)
     {
         if (NetworkManager.Singleton == null) return;
+        CheckMatchReady();
         Debug.Log($"Присоединился игрок: {playerId}");
         Debug.Log($"Количество подключённых клиентов: {NetworkManager.Singleton.ConnectedClientsIds.Count}");
     }
     public async void CancelMatchmaking()
     {
+        if (isLeavingSession) return;
         if (currentSession == null && isMatchmaking)
         {
             matchmakingCts?.Cancel();
             return;
         }
         if (currentSession == null) return;
+
+        isLeavingSession = true;
         try
         {
-            currentSession.PlayerJoined -= OnPlayerJoined;
-            if (NetworkManager.Singleton != null) NetworkManager.Singleton.OnClientConnectedCallback -= OnPlayerJoined;
-            await currentSession.LeaveAsync();
+            NetworkManager networkManager = NetworkManager.Singleton;
+            ISession session = currentSession;
+            await session.LeaveAsync();
+            if (networkManager != null) networkManager.OnClientConnectedCallback -= OnPlayerJoined;
+            session.PlayerJoined -= OnPlayerJoined;
             Debug.Log("Успешно вышли из сессии");
             currentSession = null;
             isMatchmaking = false;
+            isMatchStarting = false;
         }
         catch ( Exception ex )
         {
             Debug.LogError(ex);
         }
+        finally
+        {
+            isLeavingSession = false;
+        }
+    }
+
+    private void CheckMatchReady()
+    {
+        if (NetworkManager.Singleton == null) return;
+        if (currentSession == null) return;
+        if (isLeavingSession) return;
+        if (!NetworkManager.Singleton.IsHost) return;
+        if (NetworkManager.Singleton.ConnectedClientsIds.Count != currentSession.MaxPlayers) return;
+        if (isMatchStarting) return;
+        isMatchStarting = true;
+        Debug.Log("Оба игрока подключены. Можно начинать матч.");
     }
 }
