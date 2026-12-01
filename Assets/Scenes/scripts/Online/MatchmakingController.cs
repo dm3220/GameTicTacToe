@@ -4,6 +4,8 @@ using Unity.Services.Multiplayer;
 using System;
 using Unity.Netcode;
 using System.Threading;
+using UnityEngine.SceneManagement;
+using System.Collections.Generic;
 
 public class MatchmakingController : MonoBehaviour
 {
@@ -12,6 +14,20 @@ public class MatchmakingController : MonoBehaviour
     private bool isMatchStarting;
     private bool isLeavingSession;
     private CancellationTokenSource matchmakingCts;
+    private static MatchmakingController instance;
+    [SerializeField] private string gameSceneName;
+
+    private void Awake()
+    {
+        if (instance != null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        DontDestroyOnLoad(gameObject);
+        instance = this;
+    }
+
     public async void StartMatchmaking()
     {
         if (isMatchmaking) 
@@ -127,6 +143,26 @@ public class MatchmakingController : MonoBehaviour
         if (NetworkManager.Singleton.ConnectedClientsIds.Count != currentSession.MaxPlayers) return;
         if (isMatchStarting) return;
         isMatchStarting = true;
+        NetworkManager.Singleton.SceneManager.OnLoadEventCompleted += OnGameSceneLoaded;
+        var result = NetworkManager.Singleton.SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
+        if (SceneEventProgressStatus.Started != result)
+        {
+            NetworkManager.Singleton.SceneManager.OnLoadEventCompleted -= OnGameSceneLoaded;
+            isMatchStarting = false;
+            return;
+        }
+        Debug.Log($"Статус запуска загрузки сцены: {result}");
         Debug.Log("Оба игрока подключены. Можно начинать матч.");
+    }
+
+    private void OnGameSceneLoaded(string sceneName, LoadSceneMode loadSceneMode, 
+        List<ulong> clientsCompleted, List<ulong> clientsTimedOut)
+    {
+        if (sceneName != gameSceneName) return;
+        NetworkManager.Singleton.SceneManager.OnLoadEventCompleted -= OnGameSceneLoaded;
+        if (currentSession == null) return;
+        if (clientsTimedOut.Count > 0) return;
+        if (clientsCompleted.Count != currentSession.MaxPlayers) return;
+        Debug.Log("Оба игрока загрузили сцену. Матч готов к запуску.");
     }
 }
