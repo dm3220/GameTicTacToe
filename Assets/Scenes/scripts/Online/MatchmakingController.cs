@@ -163,6 +163,10 @@ public class MatchmakingController : MonoBehaviour
         if (currentSession == null) return;
         if (clientsTimedOut.Count > 0) return;
         if (clientsCompleted.Count != currentSession.MaxPlayers) return;
+        OnlineGameController gameController = FindFirstObjectByType<OnlineGameController>();
+        if (gameController == null) Debug.LogError("Контроллер онлайн игры не найден.");
+        if (!gameController.IsSpawned) Debug.LogError("Контроллер онлайн игры не зарегестрирован в сети.");
+        gameController.StartMatch();
         Debug.Log("Оба игрока загрузили сцену. Матч готов к запуску.");
     }
 }
