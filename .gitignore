@@ -11,6 +11,11 @@ Assets/ScriptTemplates
 Assets/TextMesh Pro
 Assets/Dice_6
 TicTacToe/
+LinuxServer/
+WindowsServer/
+TicTacToe_BurstDebugInformation_DoNotShip/
+UnityPlayer.so
+UnityPlayer_s.debug
 
 .vs/
 .idea/

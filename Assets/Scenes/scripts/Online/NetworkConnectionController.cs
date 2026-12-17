@@ -4,6 +4,13 @@ using Unity.Netcode.Transports.UTP;
 
 public class NetworkConnectionController : MonoBehaviour
 {
+
+    private void Start()
+    {
+        #if UNITY_SERVER
+            StartLocalServer();
+        #endif
+    }
     public void StartLocalServer()
     {
         UnityTransport ut;
