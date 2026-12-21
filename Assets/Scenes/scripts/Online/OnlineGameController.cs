@@ -1,10 +1,10 @@
 using System.Collections.Generic;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Netcode;
 using UnityEngine;
 
 public class OnlineGameController : NetworkBehaviour
 {
+    private bool isLocalMatchInitialized;
     private NetworkVariable<bool> isMatchStarted = new NetworkVariable<bool> (false);
     private NetworkVariable<ulong> xClientId = new NetworkVariable<ulong>(ulong.MaxValue);
     private NetworkVariable<ulong> oClientId = new NetworkVariable<ulong>(ulong.MaxValue);
@@ -26,7 +26,8 @@ public class OnlineGameController : NetworkBehaviour
         if (isMatchStarted.Value) return;
         foreach (var clientId in NetworkManager.Singleton.ConnectedClientsIds)
         {
-            if (clientId == NetworkManager.ServerClientId)
+            if (clientId == NetworkManager.ServerClientId) continue;
+            if (xClientId.Value == ulong.MaxValue)
             {
                 xClientId.Value = clientId;
                 playerMarks.Add(clientId, Mark.X);
@@ -55,6 +56,16 @@ public class OnlineGameController : NetworkBehaviour
     private void OnMatchStartedChanged(bool previousValue, bool newValue)
     {
         if (!newValue) return;
+        TryInitializeLocalMatch();
         Debug.Log($"LocalMark: {GetLocalMark()}");
+    }
+
+    private void TryInitializeLocalMatch()
+    {
+        if (isLocalMatchInitialized) return;
+        if (!isMatchStarted.Value) return;
+        if (xClientId.Value == ulong.MaxValue || oClientId.Value == ulong.MaxValue) return;
+        isLocalMatchInitialized = true;
+        Debug.Log($"Матч инициализирован. Мой символ: {GetLocalMark()}");
     }
 }
