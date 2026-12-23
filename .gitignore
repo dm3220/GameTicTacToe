@@ -11,7 +11,8 @@ Assets/ScriptTemplates
 Assets/TextMesh Pro
 Assets/Dice_6
 TicTacToe/
-
+LinuxServer/
+WindowsServer/
 .vs/
 .idea/
 .vscode/
